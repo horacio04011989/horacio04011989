@@ -1,0 +1,3103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hofen Settings - Configurações</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .notification {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .modal-backdrop {
+            backdrop-filter: blur(8px);
+        }
+
+        .profile-photo {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #e5e7eb;
+        }
+
+        .photo-upload-area {
+            border: 2px dashed #d1d5db;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .photo-upload-area:hover {
+            border-color: #3b82f6;
+            background-color: #f8fafc;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #3b82f6;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        .cache-item {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .cache-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .star:focus {
+            outline: 2px solid #3b82f6;
+            outline-offset: 2px;
+        }
+
+        .tab-content {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-6">
+    <!-- Conteúdo Principal -->
+    <div class="max-w-4xl mx-auto">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">Hofen Settings</h1>
+            <p class="text-gray-600 mb-6">Gerencie suas configurações de perfil e endereços</p>
+            <button id="openSettingsBtn" class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-3 rounded-xl font-semibold hover:from-blue-700 hover:to-purple-700 transform hover:scale-105 transition-all duration-200 shadow-lg">
+                Abrir Configurações ⚙️
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de Configurações -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 modal-backdrop z-50 flex items-center justify-center p-4" onclick="HofenSettings.handleModalClick(event)">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden" onclick="event.stopPropagation()">
+            <!-- Cabeçalho do Modal -->
+            <div class="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6 flex justify-between items-center">
+                <h2 class="text-2xl font-bold">Configurações</h2>
+                <button onclick="HofenSettings.closeModal()" class="text-white hover:text-gray-200 text-2xl font-bold" aria-label="Fechar modal">×</button>
+            </div>
+
+            <div class="flex h-[calc(90vh-120px)]">
+                <!-- Barra Lateral -->
+                <div class="w-1/4 bg-gray-50 p-4 border-r">
+                    <nav class="space-y-1" role="navigation" aria-label="Configurações">
+                        <button onclick="HofenSettings.showTab('profile')" class="tab-btn w-full text-left p-2 rounded-lg font-medium transition-all duration-200 hover:bg-gray-100 text-sm" aria-label="Configurações de perfil">
+                            👤 Perfil
+                        </button>
+                        <button onclick="HofenSettings.showTab('address')" class="tab-btn w-full text-left p-2 rounded-lg font-medium transition-all duration-200 hover:bg-gray-100 text-sm" aria-label="Gerenciar endereços">
+                            📍 Endereços
+                        </button>
+                        <button onclick="HofenSettings.showTab('notifications')" class="tab-btn w-full text-left p-2 rounded-lg font-medium transition-all duration-200 hover:bg-gray-100 text-sm" aria-label="Configurações de notificações">
+                            🔔 Notificações
+                        </button>
+                        <button onclick="HofenSettings.showTab('security')" class="tab-btn w-full text-left p-2 rounded-lg font-medium transition-all duration-200 hover:bg-gray-100 text-sm" aria-label="Configurações de segurança">
+                            🔒 Segurança
+                        </button>
+                        <button onclick="HofenSettings.showTab('privacy')" class="tab-btn w-full text-left p-2 rounded-lg font-medium transition-all duration-200 hover:bg-gray-100 text-sm" aria-label="Configurações de privacidade">
+                            🛡️ Privacidade
+                        </button>
+                        <button onclick="HofenSettings.showTab('privacy-policy')" class="tab-btn w-full text-left p-2 rounded-lg font-medium transition-all duration-200 hover:bg-gray-100 text-sm" aria-label="Política de privacidade">
+                            📋 Política de Privacidade
+                        </button>
+                        <button onclick="HofenSettings.showTab('legal')" class="tab-btn w-full text-left p-2 rounded-lg font-medium transition-all duration-200 hover:bg-gray-100 text-sm" aria-label="Informações legais">
+                            ⚖️ Informações Legais
+                        </button>
+                        <button onclick="HofenSettings.showTab('cache')" class="tab-btn w-full text-left p-2 rounded-lg font-medium transition-all duration-200 hover:bg-gray-100 text-sm" aria-label="Gerenciar cache">
+                            🗂️ Cache
+                        </button>
+                        <button onclick="HofenSettings.showTab('evaluation')" class="tab-btn w-full text-left p-2 rounded-lg font-medium transition-all duration-200 hover:bg-gray-100 text-sm" aria-label="Avaliar plataforma">
+                            ⭐ Avaliação
+                        </button>
+                        <button onclick="HofenSettings.showTab('system')" class="tab-btn w-full text-left p-2 rounded-lg font-medium transition-all duration-200 hover:bg-gray-100 text-sm" aria-label="Informações do sistema">
+                            ⚙️ Sistema
+                        </button>
+                    </nav>
+                    
+                    <!-- Indicador de Deslize -->
+                    <div class="mt-4 text-center">
+                        <p class="text-xs text-gray-500">👆 Deslize na área de conteúdo</p>
+                        <p class="text-xs text-gray-400">← → para navegar</p>
+                        <p class="text-xs text-blue-500 mt-2">🔍 Clique no indicador</p>
+                        <p class="text-xs text-blue-400">para ver todas as abas</p>
+                    </div>
+                </div>
+
+                <!-- Área de Conteúdo com Suporte a Deslize -->
+                <div class="flex-1 relative overflow-hidden">
+                    <!-- Indicadores de Navegação -->
+                    <div class="absolute top-4 right-4 z-10 flex items-center gap-2 bg-white bg-opacity-90 backdrop-blur-sm rounded-full px-3 py-2 shadow-lg">
+                        <button onclick="HofenSettings.previousTab()" class="w-8 h-8 rounded-full bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-colors" title="Aba anterior">
+                            ←
+                        </button>
+                        <button onclick="HofenSettings.toggleTabOverview()" id="tabIndicator" class="text-xs font-medium text-gray-600 hover:text-blue-600 cursor-pointer px-2 py-1 rounded hover:bg-blue-50 transition-colors" title="Clique para ver todas as abas">
+                            1/10
+                        </button>
+                        <button onclick="HofenSettings.nextTab()" class="w-8 h-8 rounded-full bg-blue-100 hover:bg-blue-200 flex items-center justify-center transition-colors" title="Próxima aba">
+                            →
+                        </button>
+                    </div>
+
+                    <!-- Modal de Visualização de Abas -->
+                    <div id="tabOverviewModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onclick="HofenSettings.closeTabOverview(event)">
+                        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[80vh] overflow-hidden" onclick="event.stopPropagation()">
+                            <!-- Cabeçalho do Modal de Abas -->
+                            <div class="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-6 flex justify-between items-center">
+                                <h3 class="text-xl font-bold">📋 Todas as Abas - Navegação Rápida</h3>
+                                <button onclick="HofenSettings.closeTabOverview()" class="text-white hover:text-gray-200 text-2xl font-bold" aria-label="Fechar visualização">×</button>
+                            </div>
+
+                            <!-- Grid de Abas -->
+                            <div class="p-6 overflow-y-auto max-h-[60vh]">
+                                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="tabOverviewGrid">
+                                    <!-- Abas serão inseridas dinamicamente aqui -->
+                                </div>
+                            </div>
+
+                            <!-- Rodapé com Informações -->
+                            <div class="bg-gray-50 px-6 py-4 border-t">
+                                <div class="flex justify-between items-center text-sm text-gray-600">
+                                    <span>💡 Clique em qualquer aba para navegar diretamente</span>
+                                    <span>Aba atual: <span id="currentTabName" class="font-semibold text-blue-600">Perfil</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Container de Conteúdo com Deslize -->
+                    <div id="tabContainer" class="h-full overflow-y-auto p-6 touch-pan-y" style="touch-action: pan-y pinch-zoom;">
+                    <!-- Aba Perfil -->
+                    <div id="profile-tab" class="tab-content">
+                        <h3 class="text-xl font-bold mb-6">Informações do Perfil</h3>
+                        
+                        <!-- Seção da Foto do Perfil -->
+                        <div class="mb-8 text-center">
+                            <div class="inline-block relative">
+                                <img id="profilePhoto" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='60' fill='%23e5e7eb'/%3E%3Cpath d='M60 60c-13.8 0-25-11.2-25-25s11.2-25 25-25 25 11.2 25 25-11.2 25-25 25zm0 10c16.7 0 30 13.3 30 30v15H30V100c0-16.7 13.3-30 30-30z' fill='%23d1d5db'/%3E%3C/svg%3E" alt="Foto do Perfil" class="profile-photo">
+                                <button onclick="HofenSettings.openPhotoOptions()" class="absolute bottom-0 right-0 bg-blue-600 text-white rounded-full p-2 hover:bg-blue-700 transition-colors" aria-label="Alterar foto do perfil">
+                                    📷
+                                </button>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-2">Clique no ícone da câmera para alterar sua foto</p>
+                        </div>
+
+                        <!-- Modal de Upload de Foto -->
+                        <div id="photoModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-60 flex items-center justify-center p-4">
+                            <div class="bg-white rounded-xl p-6 max-w-md w-full">
+                                <h4 class="text-lg font-bold mb-4">Alterar Foto do Perfil</h4>
+                                <div class="space-y-4">
+                                    <button onclick="HofenSettings.takePhoto()" class="w-full p-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                        📷 Tirar uma Foto
+                                    </button>
+                                    <button onclick="HofenSettings.uploadPhoto()" class="w-full p-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                                        📁 Carregar uma Foto
+                                    </button>
+                                    <button onclick="HofenSettings.closePhotoOptions()" class="w-full p-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                                        Cancelar
+                                    </button>
+                                </div>
+                                <input type="file" id="photoInput" accept="image/*" class="hidden" onchange="HofenSettings.handlePhotoUpload(event)">
+                            </div>
+                        </div>
+
+                        <!-- Modal da Câmera -->
+                        <div id="cameraModal" class="hidden fixed inset-0 bg-black bg-opacity-90 z-70 flex items-center justify-center p-4">
+                            <div class="bg-white rounded-xl p-6 max-w-lg w-full">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h4 class="text-lg font-bold">📷 Tirar Foto do Perfil</h4>
+                                    <button onclick="HofenSettings.closeCameraModal()" class="text-gray-500 hover:text-gray-700 text-2xl font-bold">×</button>
+                                </div>
+                                
+                                <!-- Área da Câmera -->
+                                <div class="relative bg-gray-100 rounded-lg overflow-hidden mb-4" style="aspect-ratio: 4/3;">
+                                    <video id="cameraVideo" class="w-full h-full object-cover" autoplay playsinline></video>
+                                    <canvas id="cameraCanvas" class="hidden"></canvas>
+                                    
+                                    <!-- Overlay de captura -->
+                                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                        <div class="w-48 h-48 border-4 border-white border-dashed rounded-full opacity-50"></div>
+                                    </div>
+                                    
+                                    <!-- Status da câmera -->
+                                    <div id="cameraStatus" class="absolute top-4 left-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded-full text-sm">
+                                        Iniciando câmera...
+                                    </div>
+                                </div>
+
+                                <!-- Controles da Câmera -->
+                                <div class="flex justify-center gap-4 mb-4">
+                                    <button id="captureBtn" onclick="HofenSettings.capturePhoto()" disabled class="bg-red-600 text-white p-4 rounded-full hover:bg-red-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed">
+                                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                                            <circle cx="10" cy="10" r="8"/>
+                                        </svg>
+                                    </button>
+                                    <button onclick="HofenSettings.switchCamera()" class="bg-blue-600 text-white p-4 rounded-full hover:bg-blue-700 transition-colors">
+                                        🔄
+                                    </button>
+                                </div>
+
+                                <!-- Preview da foto capturada -->
+                                <div id="photoPreview" class="hidden">
+                                    <h5 class="font-semibold mb-2">Preview da Foto:</h5>
+                                    <div class="relative bg-gray-100 rounded-lg overflow-hidden mb-4" style="aspect-ratio: 1/1;">
+                                        <img id="previewImage" class="w-full h-full object-cover" alt="Preview da foto">
+                                    </div>
+                                    <div class="flex gap-3">
+                                        <button onclick="HofenSettings.savePhotoToProfile()" class="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors">
+                                            ✅ Usar esta Foto
+                                        </button>
+                                        <button onclick="HofenSettings.retakePhoto()" class="flex-1 bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-gray-700 transition-colors">
+                                            🔄 Tirar Novamente
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Botão de cancelar -->
+                                <div id="cameraControls" class="text-center">
+                                    <button onclick="HofenSettings.closeCameraModal()" class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600 transition-colors">
+                                        Cancelar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Nome Completo <span class="text-red-500">*</span></label>
+                                <input type="text" id="fullName" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Seu nome completo">
+                                <p class="text-xs text-gray-500 mt-1">Será exibido em relatórios e documentos</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">E-mail Principal <span class="text-red-500">*</span></label>
+                                <input type="email" id="email" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="seu@email.com">
+                                <p class="text-xs text-gray-500 mt-1">Para notificações e login</p>
+                            </div>
+<div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Código do País</label>
+                                <select id="countryCode" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione o país</option>
+                                    <!-- África -->
+                                    <optgroup label="🌍 África">
+                                        <option value="+213">🇩🇿 +213 (Argélia)</option>
+                                        <option value="+244">🇦🇴 +244 (Angola)</option>
+                                        <option value="+229">🇧🇯 +229 (Benin)</option>
+                                        <option value="+267">🇧🇼 +267 (Botsuana)</option>
+                                        <option value="+226">🇧🇫 +226 (Burkina Faso)</option>
+                                        <option value="+257">🇧🇮 +257 (Burundi)</option>
+                                        <option value="+237">🇨🇲 +237 (Camarões)</option>
+                                        <option value="+238">🇨🇻 +238 (Cabo Verde)</option>
+                                        <option value="+235">🇹🇩 +235 (Chade)</option>
+                                        <option value="+269">🇰🇲 +269 (Comores)</option>
+                                        <option value="+242">🇨🇬 +242 (Congo)</option>
+                                        <option value="+243">🇨🇩 +243 (Congo RD)</option>
+                                        <option value="+225">🇨🇮 +225 (Costa do Marfim)</option>
+                                        <option value="+253">🇩🇯 +253 (Djibuti)</option>
+                                        <option value="+20">🇪🇬 +20 (Egito)</option>
+                                        <option value="+291">🇪🇷 +291 (Eritreia)</option>
+                                        <option value="+251">🇪🇹 +251 (Etiópia)</option>
+                                        <option value="+241">🇬🇦 +241 (Gabão)</option>
+                                        <option value="+220">🇬🇲 +220 (Gâmbia)</option>
+                                        <option value="+233">🇬🇭 +233 (Gana)</option>
+                                        <option value="+224">🇬🇳 +224 (Guiné)</option>
+                                        <option value="+245">🇬🇼 +245 (Guiné-Bissau)</option>
+                                        <option value="+240">🇬🇶 +240 (Guiné Equatorial)</option>
+                                        <option value="+254">🇰🇪 +254 (Quênia)</option>
+                                        <option value="+266">🇱🇸 +266 (Lesoto)</option>
+                                        <option value="+231">🇱🇷 +231 (Libéria)</option>
+                                        <option value="+218">🇱🇾 +218 (Líbia)</option>
+                                        <option value="+261">🇲🇬 +261 (Madagascar)</option>
+                                        <option value="+265">🇲🇼 +265 (Malawi)</option>
+                                        <option value="+223">🇲🇱 +223 (Mali)</option>
+                                        <option value="+212">🇲🇦 +212 (Marrocos)</option>
+                                        <option value="+230">🇲🇺 +230 (Maurício)</option>
+                                        <option value="+222">🇲🇷 +222 (Mauritânia)</option>
+                                        <option value="+258">🇲🇿 +258 (Moçambique)</option>
+                                        <option value="+264">🇳🇦 +264 (Namíbia)</option>
+                                        <option value="+227">🇳🇪 +227 (Níger)</option>
+                                        <option value="+234">🇳🇬 +234 (Nigéria)</option>
+                                        <option value="+250">🇷🇼 +250 (Ruanda)</option>
+                                        <option value="+239">🇸🇹 +239 (São Tomé e Príncipe)</option>
+                                        <option value="+221">🇸🇳 +221 (Senegal)</option>
+                                        <option value="+248">🇸🇨 +248 (Seicheles)</option>
+                                        <option value="+232">🇸🇱 +232 (Serra Leoa)</option>
+                                        <option value="+252">🇸🇴 +252 (Somália)</option>
+                                        <option value="+268">🇸🇿 +268 (Suazilândia)</option>
+                                        <option value="+27">🇿🇦 +27 (África do Sul)</option>
+                                        <option value="+249">🇸🇩 +249 (Sudão)</option>
+                                        <option value="+211">🇸🇸 +211 (Sudão do Sul)</option>
+                                        <option value="+255">🇹🇿 +255 (Tanzânia)</option>
+                                        <option value="+228">🇹🇬 +228 (Togo)</option>
+                                        <option value="+216">🇹🇳 +216 (Tunísia)</option>
+                                        <option value="+256">🇺🇬 +256 (Uganda)</option>
+                                        <option value="+260">🇿🇲 +260 (Zâmbia)</option>
+                                        <option value="+263">🇿🇼 +263 (Zimbábue)</option>
+                                    </optgroup>
+                                    <!-- América -->
+                                    <optgroup label="🌎 América">
+                                        <option value="+54">🇦🇷 +54 (Argentina)</option>
+                                        <option value="+1242">🇧🇸 +1242 (Bahamas)</option>
+                                        <option value="+1246">🇧🇧 +1246 (Barbados)</option>
+                                        <option value="+501">🇧🇿 +501 (Belize)</option>
+                                        <option value="+591">🇧🇴 +591 (Bolívia)</option>
+                                        <option value="+55">🇧🇷 +55 (Brasil)</option>
+                                        <option value="+1">🇨🇦 +1 (Canadá)</option>
+                                        <option value="+56">🇨🇱 +56 (Chile)</option>
+                                        <option value="+57">🇨🇴 +57 (Colômbia)</option>
+                                        <option value="+506">🇨🇷 +506 (Costa Rica)</option>
+                                        <option value="+53">🇨🇺 +53 (Cuba)</option>
+                                        <option value="+1767">🇩🇲 +1767 (Dominica)</option>
+                                        <option value="+593">🇪🇨 +593 (Equador)</option>
+                                        <option value="+503">🇸🇻 +503 (El Salvador)</option>
+                                        <option value="+1">🇺🇸 +1 (Estados Unidos)</option>
+                                        <option value="+1473">🇬🇩 +1473 (Granada)</option>
+                                        <option value="+502">🇬🇹 +502 (Guatemala)</option>
+                                        <option value="+592">🇬🇾 +592 (Guiana)</option>
+                                        <option value="+594">🇬🇫 +594 (Guiana Francesa)</option>
+                                        <option value="+509">🇭🇹 +509 (Haiti)</option>
+                                        <option value="+504">🇭🇳 +504 (Honduras)</option>
+                                        <option value="+1876">🇯🇲 +1876 (Jamaica)</option>
+                                        <option value="+52">🇲🇽 +52 (México)</option>
+                                        <option value="+505">🇳🇮 +505 (Nicarágua)</option>
+                                        <option value="+507">🇵🇦 +507 (Panamá)</option>
+                                        <option value="+595">🇵🇾 +595 (Paraguai)</option>
+                                        <option value="+51">🇵🇪 +51 (Peru)</option>
+                                        <option value="+1809">🇩🇴 +1809 (República Dominicana)</option>
+                                        <option value="+1869">🇰🇳 +1869 (São Cristóvão e Nevis)</option>
+                                        <option value="+1758">🇱🇨 +1758 (Santa Lúcia)</option>
+                                        <option value="+1784">🇻🇨 +1784 (São Vicente e Granadinas)</option>
+                                        <option value="+597">🇸🇷 +597 (Suriname)</option>
+                                        <option value="+1868">🇹🇹 +1868 (Trinidad e Tobago)</option>
+                                        <option value="+598">🇺🇾 +598 (Uruguai)</option>
+                                        <option value="+58">🇻🇪 +58 (Venezuela)</option>
+                                    </optgroup>
+                                    <!-- Europa -->
+                                    <optgroup label="🌍 Europa">
+                                        <option value="+355">🇦🇱 +355 (Albânia)</option>
+                                        <option value="+49">🇩🇪 +49 (Alemanha)</option>
+                                        <option value="+376">🇦🇩 +376 (Andorra)</option>
+                                        <option value="+43">🇦🇹 +43 (Áustria)</option>
+                                        <option value="+32">🇧🇪 +32 (Bélgica)</option>
+                                        <option value="+375">🇧🇾 +375 (Bielorrússia)</option>
+                                        <option value="+387">🇧🇦 +387 (Bósnia e Herzegovina)</option>
+                                        <option value="+359">🇧🇬 +359 (Bulgária)</option>
+                                        <option value="+357">🇨🇾 +357 (Chipre)</option>
+                                        <option value="+385">🇭🇷 +385 (Croácia)</option>
+                                        <option value="+45">🇩🇰 +45 (Dinamarca)</option>
+                                        <option value="+421">🇸🇰 +421 (Eslováquia)</option>
+                                        <option value="+386">🇸🇮 +386 (Eslovênia)</option>
+                                        <option value="+34">🇪🇸 +34 (Espanha)</option>
+                                        <option value="+372">🇪🇪 +372 (Estônia)</option>
+                                        <option value="+358">🇫🇮 +358 (Finlândia)</option>
+                                        <option value="+33">🇫🇷 +33 (França)</option>
+                                        <option value="+30">🇬🇷 +30 (Grécia)</option>
+                                        <option value="+36">🇭🇺 +36 (Hungria)</option>
+                                        <option value="+353">🇮🇪 +353 (Irlanda)</option>
+                                        <option value="+354">🇮🇸 +354 (Islândia)</option>
+                                        <option value="+39">🇮🇹 +39 (Itália)</option>
+                                        <option value="+371">🇱🇻 +371 (Letônia)</option>
+                                        <option value="+423">🇱🇮 +423 (Liechtenstein)</option>
+                                        <option value="+370">🇱🇹 +370 (Lituânia)</option>
+                                        <option value="+352">🇱🇺 +352 (Luxemburgo)</option>
+                                        <option value="+389">🇲🇰 +389 (Macedônia do Norte)</option>
+                                        <option value="+356">🇲🇹 +356 (Malta)</option>
+                                        <option value="+373">🇲🇩 +373 (Moldávia)</option>
+                                        <option value="+377">🇲🇨 +377 (Mônaco)</option>
+                                        <option value="+382">🇲🇪 +382 (Montenegro)</option>
+                                        <option value="+47">🇳🇴 +47 (Noruega)</option>
+                                        <option value="+31">🇳🇱 +31 (Países Baixos)</option>
+                                        <option value="+48">🇵🇱 +48 (Polônia)</option>
+                                        <option value="+351">🇵🇹 +351 (Portugal)</option>
+                                        <option value="+44">🇬🇧 +44 (Reino Unido)</option>
+                                        <option value="+420">🇨🇿 +420 (República Tcheca)</option>
+                                        <option value="+40">🇷🇴 +40 (Romênia)</option>
+                                        <option value="+7">🇷🇺 +7 (Rússia)</option>
+                                        <option value="+378">🇸🇲 +378 (San Marino)</option>
+                                        <option value="+381">🇷🇸 +381 (Sérvia)</option>
+                                        <option value="+46">🇸🇪 +46 (Suécia)</option>
+                                        <option value="+41">🇨🇭 +41 (Suíça)</option>
+                                        <option value="+380">🇺🇦 +380 (Ucrânia)</option>
+                                        <option value="+39">🇻🇦 +39 (Vaticano)</option>
+                                    </optgroup>
+                                    <!-- Ásia -->
+                                    <optgroup label="🌏 Ásia">
+                                        <option value="+93">🇦🇫 +93 (Afeganistão)</option>
+                                        <option value="+966">🇸🇦 +966 (Arábia Saudita)</option>
+                                        <option value="+374">🇦🇲 +374 (Armênia)</option>
+                                        <option value="+994">🇦🇿 +994 (Azerbaijão)</option>
+                                        <option value="+973">🇧🇭 +973 (Bahrein)</option>
+                                        <option value="+880">🇧🇩 +880 (Bangladesh)</option>
+                                        <option value="+975">🇧🇹 +975 (Butão)</option>
+                                        <option value="+673">🇧🇳 +673 (Brunei)</option>
+                                        <option value="+855">🇰🇭 +855 (Camboja)</option>
+                                        <option value="+7">🇰🇿 +7 (Cazaquistão)</option>
+                                        <option value="+86">🇨🇳 +86 (China)</option>
+                                        <option value="+65">🇸🇬 +65 (Singapura)</option>
+                                        <option value="+82">🇰🇷 +82 (Coreia do Sul)</option>
+                                        <option value="+850">🇰🇵 +850 (Coreia do Norte)</option>
+                                        <option value="+971">🇦🇪 +971 (Emirados Árabes Unidos)</option>
+                                        <option value="+63">🇵🇭 +63 (Filipinas)</option>
+                                        <option value="+995">🇬🇪 +995 (Geórgia)</option>
+                                        <option value="+91">🇮🇳 +91 (Índia)</option>
+                                        <option value="+62">🇮🇩 +62 (Indonésia)</option>
+                                        <option value="+98">🇮🇷 +98 (Irã)</option>
+                                        <option value="+964">🇮🇶 +964 (Iraque)</option>
+                                        <option value="+972">🇮🇱 +972 (Israel)</option>
+                                        <option value="+81">🇯🇵 +81 (Japão)</option>
+                                        <option value="+962">🇯🇴 +962 (Jordânia)</option>
+                                        <option value="+996">🇰🇬 +996 (Quirguistão)</option>
+                                        <option value="+965">🇰🇼 +965 (Kuwait)</option>
+                                        <option value="+856">🇱🇦 +856 (Laos)</option>
+                                        <option value="+961">🇱🇧 +961 (Líbano)</option>
+                                        <option value="+60">🇲🇾 +60 (Malásia)</option>
+                                        <option value="+960">🇲🇻 +960 (Maldivas)</option>
+                                        <option value="+976">🇲🇳 +976 (Mongólia)</option>
+                                        <option value="+95">🇲🇲 +95 (Myanmar)</option>
+                                        <option value="+977">🇳🇵 +977 (Nepal)</option>
+                                        <option value="+968">🇴🇲 +968 (Omã)</option>
+                                        <option value="+92">🇵🇰 +92 (Paquistão)</option>
+                                        <option value="+974">🇶🇦 +974 (Catar)</option>
+                                        <option value="+94">🇱🇰 +94 (Sri Lanka)</option>
+                                        <option value="+963">🇸🇾 +963 (Síria)</option>
+                                        <option value="+992">🇹🇯 +992 (Tadjiquistão)</option>
+                                        <option value="+66">🇹🇭 +66 (Tailândia)</option>
+                                        <option value="+670">🇹🇱 +670 (Timor-Leste)</option>
+                                        <option value="+993">🇹🇲 +993 (Turcomenistão)</option>
+                                        <option value="+90">🇹🇷 +90 (Turquia)</option>
+                                        <option value="+998">🇺🇿 +998 (Uzbequistão)</option>
+                                        <option value="+84">🇻🇳 +84 (Vietnã)</option>
+                                        <option value="+967">🇾🇪 +967 (Iêmen)</option>
+                                    </optgroup>
+                                    <!-- Oceania -->
+                                    <optgroup label="🌏 Oceania">
+                                        <option value="+61">🇦🇺 +61 (Austrália)</option>
+                                        <option value="+679">🇫🇯 +679 (Fiji)</option>
+                                        <option value="+686">🇰🇮 +686 (Kiribati)</option>
+                                        <option value="+692">🇲🇭 +692 (Ilhas Marshall)</option>
+                                        <option value="+691">🇫🇲 +691 (Micronésia)</option>
+                                        <option value="+674">🇳🇷 +674 (Nauru)</option>
+                                        <option value="+64">🇳🇿 +64 (Nova Zelândia)</option>
+                                        <option value="+680">🇵🇼 +680 (Palau)</option>
+                                        <option value="+675">🇵🇬 +675 (Papua-Nova Guiné)</option>
+                                        <option value="+685">🇼🇸 +685 (Samoa)</option>
+                                        <option value="+677">🇸🇧 +677 (Ilhas Salomão)</option>
+                                        <option value="+676">🇹🇴 +676 (Tonga)</option>
+                                        <option value="+688">🇹🇻 +688 (Tuvalu)</option>
+                                        <option value="+678">🇻🇺 +678 (Vanuatu)</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Número de Telefone</label>
+                                <input type="tel" id="phone" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="(11) 99999-9999">
+                                <p class="text-xs text-gray-500 mt-1">Para SMS, chamadas e WhatsApp</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Cargo/Função</label>
+                                <select id="jobTitle" onchange="HofenSettings.handleRoleChange()" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione seu cargo</option>
+                                    <option value="administrador">Administrador</option>
+                                    <option value="vendedor">Vendedor</option>
+                                    <option value="cliente">Cliente</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Empresa</label>
+                                <input type="text" id="company" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Nome da empresa">
+                                <p class="text-xs text-gray-500 mt-1" id="companyHint">Opcional para clientes</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Data de Nascimento</label>
+                                <input type="date" id="birthDate" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Gênero</label>
+                                <select id="gender" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione</option>
+                                    <option value="masculino">Masculino</option>
+                                    <option value="feminino">Feminino</option>
+                                    <option value="outro">Outro</option>
+                                    <option value="nao-informar">Prefiro não informar</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Bio</label>
+                            <textarea id="bio" rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Conte um pouco sobre você..."></textarea>
+                        </div>
+                        <button onclick="HofenSettings.saveProfile()" class="mt-6 bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-200">
+                            Salvar Perfil
+                        </button>
+                    </div>
+
+                    <!-- Aba Endereços -->
+                    <div id="address-tab" class="tab-content hidden">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-bold">Meus Endereços</h3>
+                            <button onclick="HofenSettings.addAddress()" class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-200">
+                                + Adicionar Endereço
+                            </button>
+                        </div>
+
+                        <!-- Lista de Endereços -->
+                        <div id="addressList" class="space-y-4 mb-6">
+                            <!-- Endereços serão adicionados aqui dinamicamente -->
+                        </div>
+
+                        <!-- Formulário de Adicionar Endereço -->
+                        <div id="addressForm" class="hidden bg-gray-50 p-6 rounded-xl border">
+                            <h4 class="text-lg font-semibold mb-4">Novo Endereço</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">País *</label>
+                                    <select id="addressCountry" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        <option value="">Selecione o país</option>
+                                        <!-- África -->
+                                        <optgroup label="🌍 África">
+                                            <option value="DZ">🇩🇿 Argélia</option>
+                                            <option value="AO">🇦🇴 Angola</option>
+                                            <option value="BJ">🇧🇯 Benin</option>
+                                            <option value="BW">🇧🇼 Botsuana</option>
+                                            <option value="BF">🇧🇫 Burkina Faso</option>
+                                            <option value="BI">🇧🇮 Burundi</option>
+                                            <option value="CM">🇨🇲 Camarões</option>
+                                            <option value="CV">🇨🇻 Cabo Verde</option>
+                                            <option value="TD">🇹🇩 Chade</option>
+                                            <option value="KM">🇰🇲 Comores</option>
+                                            <option value="CG">🇨🇬 Congo</option>
+                                            <option value="CD">🇨🇩 Congo RD</option>
+                                            <option value="CI">🇨🇮 Costa do Marfim</option>
+                                            <option value="DJ">🇩🇯 Djibuti</option>
+                                            <option value="EG">🇪🇬 Egito</option>
+                                            <option value="ER">🇪🇷 Eritreia</option>
+                                            <option value="ET">🇪🇹 Etiópia</option>
+                                            <option value="GA">🇬🇦 Gabão</option>
+                                            <option value="GM">🇬🇲 Gâmbia</option>
+                                            <option value="GH">🇬🇭 Gana</option>
+                                            <option value="GN">🇬🇳 Guiné</option>
+                                            <option value="GW">🇬🇼 Guiné-Bissau</option>
+                                            <option value="GQ">🇬🇶 Guiné Equatorial</option>
+                                            <option value="KE">🇰🇪 Quênia</option>
+                                            <option value="LS">🇱🇸 Lesoto</option>
+                                            <option value="LR">🇱🇷 Libéria</option>
+                                            <option value="LY">🇱🇾 Líbia</option>
+                                            <option value="MG">🇲🇬 Madagascar</option>
+                                            <option value="MW">🇲🇼 Malawi</option>
+                                            <option value="ML">🇲🇱 Mali</option>
+                                            <option value="MA">🇲🇦 Marrocos</option>
+                                            <option value="MU">🇲🇺 Maurício</option>
+                                            <option value="MR">🇲🇷 Mauritânia</option>
+                                            <option value="MZ">🇲🇿 Moçambique</option>
+                                            <option value="NA">🇳🇦 Namíbia</option>
+                                            <option value="NE">🇳🇪 Níger</option>
+                                            <option value="NG">🇳🇬 Nigéria</option>
+                                            <option value="RW">🇷🇼 Ruanda</option>
+                                            <option value="ST">🇸🇹 São Tomé e Príncipe</option>
+                                            <option value="SN">🇸🇳 Senegal</option>
+                                            <option value="SC">🇸🇨 Seicheles</option>
+                                            <option value="SL">🇸🇱 Serra Leoa</option>
+                                            <option value="SO">🇸🇴 Somália</option>
+                                            <option value="SZ">🇸🇿 Suazilândia</option>
+                                            <option value="ZA">🇿🇦 África do Sul</option>
+                                            <option value="SD">🇸🇩 Sudão</option>
+                                            <option value="SS">🇸🇸 Sudão do Sul</option>
+                                            <option value="TZ">🇹🇿 Tanzânia</option>
+                                            <option value="TG">🇹🇬 Togo</option>
+                                            <option value="TN">🇹🇳 Tunísia</option>
+                                            <option value="UG">🇺🇬 Uganda</option>
+                                            <option value="ZM">🇿🇲 Zâmbia</option>
+                                            <option value="ZW">🇿🇼 Zimbábue</option>
+                                        </optgroup>
+                                        <!-- América -->
+                                        <optgroup label="🌎 América">
+                                            <option value="AR">🇦🇷 Argentina</option>
+                                            <option value="BS">🇧🇸 Bahamas</option>
+                                            <option value="BB">🇧🇧 Barbados</option>
+                                            <option value="BZ">🇧🇿 Belize</option>
+                                            <option value="BO">🇧🇴 Bolívia</option>
+                                            <option value="BR">🇧🇷 Brasil</option>
+                                            <option value="CA">🇨🇦 Canadá</option>
+                                            <option value="CL">🇨🇱 Chile</option>
+                                            <option value="CO">🇨🇴 Colômbia</option>
+                                            <option value="CR">🇨🇷 Costa Rica</option>
+                                            <option value="CU">🇨🇺 Cuba</option>
+                                            <option value="DM">🇩🇲 Dominica</option>
+                                            <option value="EC">🇪🇨 Equador</option>
+                                            <option value="SV">🇸🇻 El Salvador</option>
+                                            <option value="US">🇺🇸 Estados Unidos</option>
+                                            <option value="GD">🇬🇩 Granada</option>
+                                            <option value="GT">🇬🇹 Guatemala</option>
+                                            <option value="GY">🇬🇾 Guiana</option>
+                                            <option value="GF">🇬🇫 Guiana Francesa</option>
+                                            <option value="HT">🇭🇹 Haiti</option>
+                                            <option value="HN">🇭🇳 Honduras</option>
+                                            <option value="JM">🇯🇲 Jamaica</option>
+                                            <option value="MX">🇲🇽 México</option>
+                                            <option value="NI">🇳🇮 Nicarágua</option>
+                                            <option value="PA">🇵🇦 Panamá</option>
+                                            <option value="PY">🇵🇾 Paraguai</option>
+                                            <option value="PE">🇵🇪 Peru</option>
+                                            <option value="DO">🇩🇴 República Dominicana</option>
+                                            <option value="KN">🇰🇳 São Cristóvão e Nevis</option>
+                                            <option value="LC">🇱🇨 Santa Lúcia</option>
+                                            <option value="VC">🇻🇨 São Vicente e Granadinas</option>
+                                            <option value="SR">🇸🇷 Suriname</option>
+                                            <option value="TT">🇹🇹 Trinidad e Tobago</option>
+                                            <option value="UY">🇺🇾 Uruguai</option>
+                                            <option value="VE">🇻🇪 Venezuela</option>
+                                        </optgroup>
+                                        <!-- Europa -->
+                                        <optgroup label="🌍 Europa">
+                                            <option value="AL">🇦🇱 Albânia</option>
+                                            <option value="DE">🇩🇪 Alemanha</option>
+                                            <option value="AD">🇦🇩 Andorra</option>
+                                            <option value="AT">🇦🇹 Áustria</option>
+                                            <option value="BE">🇧🇪 Bélgica</option>
+                                            <option value="BY">🇧🇾 Bielorrússia</option>
+                                            <option value="BA">🇧🇦 Bósnia e Herzegovina</option>
+                                            <option value="BG">🇧🇬 Bulgária</option>
+                                            <option value="CY">🇨🇾 Chipre</option>
+                                            <option value="HR">🇭🇷 Croácia</option>
+                                            <option value="DK">🇩🇰 Dinamarca</option>
+                                            <option value="SK">🇸🇰 Eslováquia</option>
+                                            <option value="SI">🇸🇮 Eslovênia</option>
+                                            <option value="ES">🇪🇸 Espanha</option>
+                                            <option value="EE">🇪🇪 Estônia</option>
+                                            <option value="FI">🇫🇮 Finlândia</option>
+                                            <option value="FR">🇫🇷 França</option>
+                                            <option value="GR">🇬🇷 Grécia</option>
+                                            <option value="HU">🇭🇺 Hungria</option>
+                                            <option value="IE">🇮🇪 Irlanda</option>
+                                            <option value="IS">🇮🇸 Islândia</option>
+                                            <option value="IT">🇮🇹 Itália</option>
+                                            <option value="LV">🇱🇻 Letônia</option>
+                                            <option value="LI">🇱🇮 Liechtenstein</option>
+                                            <option value="LT">🇱🇹 Lituânia</option>
+                                            <option value="LU">🇱🇺 Luxemburgo</option>
+                                            <option value="MK">🇲🇰 Macedônia do Norte</option>
+                                            <option value="MT">🇲🇹 Malta</option>
+                                            <option value="MD">🇲🇩 Moldávia</option>
+                                            <option value="MC">🇲🇨 Mônaco</option>
+                                            <option value="ME">🇲🇪 Montenegro</option>
+                                            <option value="NO">🇳🇴 Noruega</option>
+                                            <option value="NL">🇳🇱 Países Baixos</option>
+                                            <option value="PL">🇵🇱 Polônia</option>
+                                            <option value="PT">🇵🇹 Portugal</option>
+                                            <option value="GB">🇬🇧 Reino Unido</option>
+                                            <option value="CZ">🇨🇿 República Tcheca</option>
+                                            <option value="RO">🇷🇴 Romênia</option>
+                                            <option value="RU">🇷🇺 Rússia</option>
+                                            <option value="SM">🇸🇲 San Marino</option>
+                                            <option value="RS">🇷🇸 Sérvia</option>
+                                            <option value="SE">🇸🇪 Suécia</option>
+                                            <option value="CH">🇨🇭 Suíça</option>
+                                            <option value="UA">🇺🇦 Ucrânia</option>
+                                            <option value="VA">🇻🇦 Vaticano</option>
+                                        </optgroup>
+                                        <!-- Ásia -->
+                                        <optgroup label="🌏 Ásia">
+                                            <option value="AF">🇦🇫 Afeganistão</option>
+                                            <option value="SA">🇸🇦 Arábia Saudita</option>
+                                            <option value="AM">🇦🇲 Armênia</option>
+                                            <option value="AZ">🇦🇿 Azerbaijão</option>
+                                            <option value="BH">🇧🇭 Bahrein</option>
+                                            <option value="BD">🇧🇩 Bangladesh</option>
+                                            <option value="BT">🇧🇹 Butão</option>
+                                            <option value="BN">🇧🇳 Brunei</option>
+                                            <option value="KH">🇰🇭 Camboja</option>
+                                            <option value="KZ">🇰🇿 Cazaquistão</option>
+                                            <option value="CN">🇨🇳 China</option>
+                                            <option value="SG">🇸🇬 Singapura</option>
+                                            <option value="KR">🇰🇷 Coreia do Sul</option>
+                                            <option value="KP">🇰🇵 Coreia do Norte</option>
+                                            <option value="AE">🇦🇪 Emirados Árabes Unidos</option>
+                                            <option value="PH">🇵🇭 Filipinas</option>
+                                            <option value="GE">🇬🇪 Geórgia</option>
+                                            <option value="IN">🇮🇳 Índia</option>
+                                            <option value="ID">🇮🇩 Indonésia</option>
+                                            <option value="IR">🇮🇷 Irã</option>
+                                            <option value="IQ">🇮🇶 Iraque</option>
+                                            <option value="IL">🇮🇱 Israel</option>
+                                            <option value="JP">🇯🇵 Japão</option>
+                                            <option value="JO">🇯🇴 Jordânia</option>
+                                            <option value="KG">🇰🇬 Quirguistão</option>
+                                            <option value="KW">🇰🇼 Kuwait</option>
+                                            <option value="LA">🇱🇦 Laos</option>
+                                            <option value="LB">🇱🇧 Líbano</option>
+                                            <option value="MY">🇲🇾 Malásia</option>
+                                            <option value="MV">🇲🇻 Maldivas</option>
+                                            <option value="MN">🇲🇳 Mongólia</option>
+                                            <option value="MM">🇲🇲 Myanmar</option>
+                                            <option value="NP">🇳🇵 Nepal</option>
+                                            <option value="OM">🇴🇲 Omã</option>
+                                            <option value="PK">🇵🇰 Paquistão</option>
+                                            <option value="QA">🇶🇦 Catar</option>
+                                            <option value="LK">🇱🇰 Sri Lanka</option>
+                                            <option value="SY">🇸🇾 Síria</option>
+                                            <option value="TJ">🇹🇯 Tadjiquistão</option>
+                                            <option value="TH">🇹🇭 Tailândia</option>
+                                            <option value="TL">🇹🇱 Timor-Leste</option>
+                                            <option value="TM">🇹🇲 Turcomenistão</option>
+                                            <option value="TR">🇹🇷 Turquia</option>
+                                            <option value="UZ">🇺🇿 Uzbequistão</option>
+                                            <option value="VN">🇻🇳 Vietnã</option>
+                                            <option value="YE">🇾🇪 Iêmen</option>
+                                        </optgroup>
+                                        <!-- Oceania -->
+                                        <optgroup label="🌏 Oceania">
+                                            <option value="AU">🇦🇺 Austrália</option>
+                                            <option value="FJ">🇫🇯 Fiji</option>
+                                            <option value="KI">🇰🇮 Kiribati</option>
+                                            <option value="MH">🇲🇭 Ilhas Marshall</option>
+                                            <option value="FM">🇫🇲 Micronésia</option>
+                                            <option value="NR">🇳🇷 Nauru</option>
+                                            <option value="NZ">🇳🇿 Nova Zelândia</option>
+                                            <option value="PW">🇵🇼 Palau</option>
+                                            <option value="PG">🇵🇬 Papua-Nova Guiné</option>
+                                            <option value="WS">🇼🇸 Samoa</option>
+                                            <option value="SB">🇸🇧 Ilhas Salomão</option>
+                                            <option value="TO">🇹🇴 Tonga</option>
+                                            <option value="TV">🇹🇻 Tuvalu</option>
+                                            <option value="VU">🇻🇺 Vanuatu</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Cidade *</label>
+                                    <input type="text" id="addressCity" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Nome da cidade">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">CEP</label>
+                                    <input type="text" id="addressPostalCode" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="00000-000">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Estado</label>
+                                    <input type="text" id="addressState" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Estado">
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Endereço Completo *</label>
+                                <textarea id="addressFull" rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Rua, número, complemento..."></textarea>
+                            </div>
+                            <div class="mt-4">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="addressDefault" class="mr-2">
+                                    <span class="text-sm text-gray-700">Definir como endereço padrão</span>
+                                </label>
+                            </div>
+                            <div class="flex gap-3 mt-6">
+                                <button onclick="HofenSettings.saveAddress()" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-2 rounded-lg font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-200">
+                                    Salvar Endereço
+                                </button>
+                                <button onclick="HofenSettings.cancelAddress()" class="bg-gray-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-gray-600 transition-all duration-200">
+                                    Cancelar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aba Notificações -->
+                    <div id="notifications-tab" class="tab-content hidden">
+                        <h3 class="text-xl font-bold mb-6">Configurações de Notificações</h3>
+                        <div class="space-y-6">
+                            <!-- Notificações por E-mail -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">📧 Notificações por E-mail</h4>
+                                        <p class="text-sm text-gray-600">Resumos e relatórios por e-mail</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="emailNotifications" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="space-y-3 ml-4">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="dailyReports" class="mr-3" checked>
+                                        <span class="text-sm">Relatórios diários</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="weeklyReports" class="mr-3" checked>
+                                        <span class="text-sm">Relatórios semanais</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="monthlyReports" class="mr-3">
+                                        <span class="text-sm">Relatórios mensais</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Notificações SMS -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">📱 Notificações SMS</h4>
+                                        <p class="text-sm text-gray-600">Apenas para situações urgentes e importantes</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="smsNotifications">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Notificações de Marketing -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">🎯 Notificações de Marketing</h4>
+                                        <p class="text-sm text-gray-600">Ofertas especiais e novidades</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="marketingNotifications" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="space-y-3 ml-4">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="specialOffers" class="mr-3" checked>
+                                        <span class="text-sm">Ofertas especiais</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="productNews" class="mr-3" checked>
+                                        <span class="text-sm">Novidades de produtos</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Alertas de Segurança -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">🔒 Alertas de Segurança</h4>
+                                        <p class="text-sm text-gray-600">Atividades de segurança da conta</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="securityAlerts" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="space-y-3 ml-4">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="loginAlerts" class="mr-3" checked>
+                                        <span class="text-sm">Notificações de login</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="passwordChange" class="mr-3" checked>
+                                        <span class="text-sm">Alteração de senha</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Não Perturbar -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <h4 class="font-semibold mb-4">🌙 Horário das Notificações</h4>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Não Perturbar - Início</label>
+                                        <input type="time" id="dndStart" value="22:00" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Não Perturbar - Fim</label>
+                                        <input type="time" id="dndEnd" value="08:00" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button onclick="HofenSettings.saveNotifications()" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-200">
+                                Salvar Configurações
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Aba Segurança -->
+                    <div id="security-tab" class="tab-content hidden">
+                        <h3 class="text-xl font-bold mb-6">Configurações de Segurança</h3>
+                        <div class="space-y-6">
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <h4 class="font-semibold mb-3">Alterar Senha</h4>
+                                <div class="space-y-4">
+                                    <input type="password" id="currentPassword" placeholder="Senha atual" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <input type="password" id="newPassword" placeholder="Nova senha" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <input type="password" id="confirmPassword" placeholder="Confirmar nova senha" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <button onclick="HofenSettings.changePassword()" class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-200">
+                                        Alterar Senha
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <h4 class="font-semibold mb-3">Autenticação de Dois Fatores</h4>
+                                <p class="text-gray-600 mb-4">Adicione uma camada extra de segurança à sua conta</p>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm">Status: <span id="twoFactorStatus" class="text-red-600">Desativado</span></span>
+                                    <button onclick="HofenSettings.toggle2FA()" id="twoFactorBtn" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-2 rounded-lg font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-200">
+                                        Ativar 2FA
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aba Privacidade -->
+                    <div id="privacy-tab" class="tab-content hidden">
+                        <h3 class="text-xl font-bold mb-6">Configurações de Privacidade</h3>
+                        <div class="space-y-6">
+                            <!-- Perfil Público -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">👤 Perfil Público</h4>
+                                        <p class="text-sm text-gray-600">Permitir que outros usuários vejam seu perfil</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="publicProfile" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Dados de Uso -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">📊 Compartilhar Dados de Uso</h4>
+                                        <p class="text-sm text-gray-600">Ajudar a melhorar o serviço com dados anônimos</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="shareUsageData" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Cookies de Terceiros -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">🍪 Cookies de Terceiros</h4>
+                                        <p class="text-sm text-gray-600">Personalização e melhor experiência</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="thirdPartyCookies">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Acesso à Localização -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">📍 Acesso à Localização</h4>
+                                        <p class="text-sm text-gray-600">Para melhor experiência e sugestões locais</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="locationAccess">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Controle de Dados -->
+                            <div class="bg-gray-50 p-6 rounded-xl">
+                                <h4 class="font-semibold mb-3">🛡️ Controle de Dados</h4>
+                                <p class="text-gray-600 mb-4">Você tem controle total dos seus dados pessoais</p>
+                                <div class="flex gap-3">
+                                    <button onclick="HofenSettings.exportData()" class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-200">
+                                        Exportar Dados
+                                    </button>
+                                    <button onclick="HofenSettings.deleteAccount()" class="bg-gradient-to-r from-red-500 to-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:from-red-600 hover:to-red-700 transition-all duration-200">
+                                        Excluir Conta
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button onclick="HofenSettings.savePrivacy()" class="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-200">
+                                Salvar Configurações
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Aba Cache -->
+                    <div id="cache-tab" class="tab-content hidden">
+                        <h3 class="text-xl font-bold mb-6">Gerenciamento de Cache</h3>
+                        
+                        <!-- Aviso -->
+                        <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-6">
+                            <div class="flex items-center">
+                                <span class="text-yellow-600 text-xl mr-3">⚠️</span>
+                                <div>
+                                    <h4 class="font-semibold text-yellow-800">Atenção - Hofen Business</h4>
+                                    <p class="text-sm text-yellow-700">Limpar cache irá remover dados temporários armazenados no seu dispositivo. Isso pode melhorar o desempenho, mas você vai precisar fazer login novamente em alguns serviços.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Estatísticas do Cache -->
+                        <div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl mb-6">
+                            <h4 class="font-semibold mb-4">📊 Estatísticas do Cache</h4>
+                            <div class="grid grid-cols-3 gap-4 text-center">
+                                <div>
+                                    <p class="text-2xl font-bold text-blue-600" id="totalCacheSize">65 MB</p>
+                                    <p class="text-sm text-gray-600">Total Usado</p>
+                                </div>
+                                <div>
+                                    <p class="text-2xl font-bold text-green-600" id="lastCleanup">2 dias</p>
+                                    <p class="text-sm text-gray-600">Última Limpeza</p>
+                                </div>
+                                <div>
+                                    <p class="text-2xl font-bold text-purple-600" id="fileCount">1,247</p>
+                                    <p class="text-sm text-gray-600">Arquivos</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Itens de Cache -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                            <!-- Cache de Imagens -->
+                            <div class="cache-item p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">🖼️ Cache de Imagens</h4>
+                                        <p class="text-sm text-gray-600">Fotos, avatares e ícones</p>
+                                        <p class="text-lg font-bold text-blue-600">45 MB</p>
+                                    </div>
+                                    <button onclick="HofenSettings.clearImageCache()" class="bg-gradient-to-r from-red-500 to-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:from-red-600 hover:to-red-700 transition-all duration-200">
+                                        Limpar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Cache de Dados -->
+                            <div class="cache-item p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">📊 Cache de Dados</h4>
+                                        <p class="text-sm text-gray-600">Produtos, clientes e relatórios</p>
+                                        <p class="text-lg font-bold text-green-600">12 MB</p>
+                                    </div>
+                                    <button onclick="HofenSettings.clearDataCache()" class="bg-gradient-to-r from-red-500 to-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:from-red-600 hover:to-red-700 transition-all duration-200">
+                                        Limpar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Cache do Navegador -->
+                            <div class="cache-item p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">🌐 Cache do Navegador</h4>
+                                        <p class="text-sm text-gray-600">CSS, JavaScript e fontes</p>
+                                        <p class="text-lg font-bold text-purple-600">8 MB</p>
+                                    </div>
+                                    <button onclick="HofenSettings.clearBrowserCache()" class="bg-gradient-to-r from-red-500 to-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:from-red-600 hover:to-red-700 transition-all duration-200">
+                                        Limpar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Cache Completo -->
+                            <div class="cache-item p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="font-semibold">🗂️ Cache Completo</h4>
+                                        <p class="text-sm text-gray-600">Remove todos os dados temporários</p>
+                                        <p class="text-lg font-bold text-red-600">65 MB</p>
+                                    </div>
+                                    <button onclick="HofenSettings.clearAllCache()" class="bg-gradient-to-r from-red-600 to-red-700 text-white px-4 py-2 rounded-lg font-semibold hover:from-red-700 hover:to-red-800 transition-all duration-200">
+                                        Limpar Tudo
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aba Avaliação -->
+                    <div id="evaluation-tab" class="tab-content hidden">
+                        <h3 class="text-xl font-bold mb-6">Avalie a plataforma Hofen Business</h3>
+                        
+                        <!-- Introdução -->
+                        <div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl mb-6">
+                            <h4 class="font-semibold text-blue-800 mb-2">Sua opinião é muito importante! 💙</h4>
+                            <p class="text-blue-700 text-sm">Ajude-nos a melhorar o Hofen Business com a sua avaliação e comentários. Sua experiência nos ajuda a criar uma plataforma ainda melhor para todos os usuários.</p>
+                        </div>
+
+                        <!-- Avaliação Geral -->
+                        <div class="bg-white p-6 rounded-xl border border-gray-200 mb-6">
+                            <h4 class="font-semibold mb-4">Como você avalia o Hofen Business?</h4>
+                            <div class="flex items-center gap-2 mb-4">
+                                <span class="text-sm text-gray-600">Clique nas estrelas:</span>
+                                <div class="flex gap-1" id="overallRating">
+                                    <span class="star cursor-pointer text-2xl text-gray-300 hover:text-yellow-400 transition-colors" data-rating="1" tabindex="0">⭐</span>
+                                    <span class="star cursor-pointer text-2xl text-gray-300 hover:text-yellow-400 transition-colors" data-rating="2" tabindex="0">⭐</span>
+                                    <span class="star cursor-pointer text-2xl text-gray-300 hover:text-yellow-400 transition-colors" data-rating="3" tabindex="0">⭐</span>
+                                    <span class="star cursor-pointer text-2xl text-gray-300 hover:text-yellow-400 transition-colors" data-rating="4" tabindex="0">⭐</span>
+                                    <span class="star cursor-pointer text-2xl text-gray-300 hover:text-yellow-400 transition-colors" data-rating="5" tabindex="0">⭐</span>
+                                </div>
+                                <span id="overallRatingText" class="text-sm text-gray-500 ml-2">Nenhuma avaliação</span>
+                            </div>
+                        </div>
+
+                        <!-- Seção de Comentários -->
+                        <div class="bg-white p-6 rounded-xl border border-gray-200 mb-6">
+                            <h4 class="font-semibold mb-4">💬 Comentários e Sugestões</h4>
+                            <p class="text-sm text-gray-600 mb-4">Compartilhe sua experiência da versão, sugestões de melhoria, críticas construtivas ou elogios. Sua opinião é muito valiosa para nós!</p>
+                            <textarea id="feedbackComments" rows="5" maxlength="1000" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Digite seus comentários aqui..."></textarea>
+                            <div class="flex justify-between items-center mt-2">
+                                <span class="text-xs text-gray-500">Máximo 1000 caracteres</span>
+                                <span id="charCount" class="text-xs text-gray-500">0/1000</span>
+                            </div>
+                        </div>
+
+                        <!-- Tipo de Feedback -->
+                        <div class="bg-white p-6 rounded-xl border border-gray-200 mb-6">
+                            <h4 class="font-semibold mb-4">📝 Tipo de Feedback</h4>
+                            <div class="space-y-3">
+                                <label class="flex items-center">
+                                    <input type="radio" name="feedbackType" value="elogio" class="mr-3">
+                                    <span class="text-sm">👏 Elogio</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="radio" name="feedbackType" value="sugestao" class="mr-3">
+                                    <span class="text-sm">💡 Sugestão</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="radio" name="feedbackType" value="critica" class="mr-3">
+                                    <span class="text-sm">🔍 Crítica Construtiva</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Permissão de Contato -->
+                        <div class="bg-white p-6 rounded-xl border border-gray-200 mb-6">
+                            <label class="flex items-start">
+                                <input type="checkbox" id="contactPermission" class="mr-3 mt-1">
+                                <div>
+                                    <span class="text-sm font-medium">📞 Permissão de Contato</span>
+                                    <p class="text-xs text-gray-600 mt-1">Permitir que a equipe do Hofen Business entre em contato comigo sobre este feedback</p>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- Botão de Envio -->
+                        <button onclick="HofenSettings.submitEvaluation()" class="w-full bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-green-600 hover:to-green-700 transition-all duration-200">
+                            Enviar Avaliação ⭐
+                        </button>
+                    </div>
+
+                    <!-- Aba Política de Privacidade -->
+                    <div id="privacy-policy-tab" class="tab-content hidden">
+                        <div class="max-h-[70vh] overflow-y-auto pr-4">
+                            <div class="text-center mb-6">
+                                <h3 class="text-2xl font-bold text-gray-800 mb-2">Política de Privacidade</h3>
+                                <p class="text-sm text-gray-600">Última atualização: 20 de Dezembro de 2024</p>
+                            </div>
+
+                            <!-- Introdução -->
+                            <div class="bg-blue-50 p-6 rounded-xl mb-6">
+                                <h4 class="font-semibold text-blue-800 mb-3">🛡️ Compromisso com a sua Privacidade</h4>
+                                <p class="text-blue-700 text-sm leading-relaxed">
+                                    A Hofen Business, Lda. está comprometida em proteger e respeitar a sua privacidade. Esta política explica como coletamos, usamos e protegemos as suas informações pessoais quando utiliza a nossa plataforma de comércio eletrônico.
+                                </p>
+                            </div>
+
+                            <!-- Seção 1: Informações que Coletamos -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">1. Informações que Coletamos</h4>
+                                <div class="space-y-4">
+                                    <div class="bg-gray-50 p-4 rounded-lg">
+                                        <h5 class="font-medium text-gray-700 mb-2">📝 Informações Pessoais</h5>
+                                        <ul class="text-sm text-gray-600 space-y-1 ml-4">
+                                            <li>• Nome completo e dados de identificação</li>
+                                            <li>• Endereço de e-mail e número de telefone</li>
+                                            <li>• Endereços de entrega e faturação</li>
+                                            <li>• Informações de pagamento (processadas de forma segura)</li>
+                                            <li>• Histórico de compras e preferências</li>
+                                        </ul>
+                                    </div>
+                                    <div class="bg-gray-50 p-4 rounded-lg">
+                                        <h5 class="font-medium text-gray-700 mb-2">💻 Informações Técnicas</h5>
+                                        <ul class="text-sm text-gray-600 space-y-1 ml-4">
+                                            <li>• Endereço IP e localização geográfica</li>
+                                            <li>• Tipo de navegador e dispositivo utilizado</li>
+                                            <li>• Páginas visitadas e tempo de navegação</li>
+                                            <li>• Cookies e tecnologias similares</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Seção 2: Como Usamos as Informações -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">2. Como Usamos as suas Informações</h4>
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <ul class="text-sm text-gray-600 space-y-2">
+                                        <li class="flex items-start">
+                                            <span class="text-green-600 mr-2">✓</span>
+                                            <span>Processar e entregar os seus pedidos</span>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="text-green-600 mr-2">✓</span>
+                                            <span>Comunicar sobre o status dos pedidos</span>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="text-green-600 mr-2">✓</span>
+                                            <span>Melhorar a experiência de compra personalizada</span>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="text-green-600 mr-2">✓</span>
+                                            <span>Enviar ofertas e promoções (com o seu consentimento)</span>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="text-green-600 mr-2">✓</span>
+                                            <span>Prevenir fraudes e garantir a segurança</span>
+                                        </li>
+                                        <li class="flex items-start">
+                                            <span class="text-green-600 mr-2">✓</span>
+                                            <span>Cumprir obrigações legais e regulamentares</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Seção 3: Partilha de Informações -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">3. Partilha de Informações</h4>
+                                <div class="bg-yellow-50 p-4 rounded-lg mb-4">
+                                    <p class="text-yellow-800 text-sm font-medium">⚠️ Nunca vendemos as suas informações pessoais a terceiros.</p>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-3">Partilhamos informações apenas quando necessário:</p>
+                                <ul class="text-sm text-gray-600 space-y-2 ml-4">
+                                    <li>• Com parceiros de entrega para processar envios</li>
+                                    <li>• Com processadores de pagamento para transações seguras</li>
+                                    <li>• Com autoridades legais quando exigido por lei</li>
+                                    <li>• Com fornecedores de serviços que nos ajudam a operar a plataforma</li>
+                                </ul>
+                            </div>
+
+                            <!-- Seção 4: Segurança dos Dados -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">4. Segurança dos seus Dados</h4>
+                                <div class="bg-green-50 p-4 rounded-lg">
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <h5 class="font-medium text-green-800 mb-2">🔒 Encriptação</h5>
+                                            <p class="text-sm text-green-700">SSL/TLS para todas as transmissões</p>
+                                        </div>
+                                        <div>
+                                            <h5 class="font-medium text-green-800 mb-2">🛡️ Proteção</h5>
+                                            <p class="text-sm text-green-700">Firewalls e sistemas de segurança</p>
+                                        </div>
+                                        <div>
+                                            <h5 class="font-medium text-green-800 mb-2">👥 Acesso Limitado</h5>
+                                            <p class="text-sm text-green-700">Apenas funcionários autorizados</p>
+                                        </div>
+                                        <div>
+                                            <h5 class="font-medium text-green-800 mb-2">🔄 Backups</h5>
+                                            <p class="text-sm text-green-700">Cópias de segurança regulares</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Seção 5: Os seus Direitos -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">5. Os seus Direitos</h4>
+                                <div class="bg-blue-50 p-4 rounded-lg">
+                                    <p class="text-blue-800 text-sm mb-3 font-medium">Tem o direito de:</p>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div class="flex items-center">
+                                            <span class="text-blue-600 mr-2">👁️</span>
+                                            <span class="text-sm text-blue-700">Aceder aos seus dados</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-blue-600 mr-2">✏️</span>
+                                            <span class="text-sm text-blue-700">Corrigir informações incorretas</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-blue-600 mr-2">🗑️</span>
+                                            <span class="text-sm text-blue-700">Solicitar eliminação</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-blue-600 mr-2">📤</span>
+                                            <span class="text-sm text-blue-700">Exportar os seus dados</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-blue-600 mr-2">🚫</span>
+                                            <span class="text-sm text-blue-700">Opor-se ao processamento</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-blue-600 mr-2">📧</span>
+                                            <span class="text-sm text-blue-700">Cancelar marketing</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Seção 6: Cookies -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">6. Política de Cookies</h4>
+                                <div class="space-y-3">
+                                    <div class="bg-gray-50 p-3 rounded-lg">
+                                        <h5 class="font-medium text-gray-700 text-sm">🍪 Cookies Essenciais</h5>
+                                        <p class="text-xs text-gray-600">Necessários para o funcionamento básico da plataforma</p>
+                                    </div>
+                                    <div class="bg-gray-50 p-3 rounded-lg">
+                                        <h5 class="font-medium text-gray-700 text-sm">📊 Cookies Analíticos</h5>
+                                        <p class="text-xs text-gray-600">Ajudam-nos a entender como utiliza o site</p>
+                                    </div>
+                                    <div class="bg-gray-50 p-3 rounded-lg">
+                                        <h5 class="font-medium text-gray-700 text-sm">🎯 Cookies de Marketing</h5>
+                                        <p class="text-xs text-gray-600">Para mostrar anúncios relevantes (opcional)</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Seção 7: Retenção de Dados -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">7. Retenção de Dados</h4>
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <ul class="text-sm text-gray-600 space-y-2">
+                                        <li>• <strong>Dados de conta:</strong> Enquanto a conta estiver ativa</li>
+                                        <li>• <strong>Histórico de compras:</strong> 7 anos (requisitos fiscais)</li>
+                                        <li>• <strong>Dados de marketing:</strong> Até cancelar a subscrição</li>
+                                        <li>• <strong>Logs técnicos:</strong> 12 meses máximo</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Seção 8: Contactos -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">8. Contacte-nos</h4>
+                                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-4 rounded-lg">
+                                    <p class="text-sm text-blue-800 mb-3">Para questões sobre privacidade, contacte:</p>
+                                    <div class="space-y-2 text-sm text-blue-700">
+                                        <p><strong>E-mail:</strong> privacidade@hofenbusiness.co.mz</p>
+                                        <p><strong>Telefone:</strong> +258 26 212 345</p>
+                                        <p><strong>Endereço:</strong> Av. Eduardo Mondlane, 1234, Nampula, Moçambique</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Alterações à Política -->
+                            <div class="bg-yellow-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-yellow-800 mb-2">📝 Alterações a esta Política</h4>
+                                <p class="text-sm text-yellow-700">
+                                    Podemos atualizar esta política periodicamente. Notificaremos sobre alterações significativas por e-mail ou através da plataforma. A continuação do uso dos nossos serviços após as alterações constitui aceitação da nova política.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aba Sistema -->
+                    <div id="system-tab" class="tab-content hidden">
+                        <h3 class="text-xl font-bold mb-6">Informações do Sistema</h3>
+                        
+                        <!-- Informações do Sistema -->
+                        <div class="bg-gradient-to-r from-gray-50 to-gray-100 p-6 rounded-xl mb-6">
+                            <h4 class="font-semibold mb-4">📋 Informações da Versão</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-sm text-gray-600">Versão Atual</p>
+                                    <p class="font-semibold text-blue-600">v2.4.1</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Data de Lançamento</p>
+                                    <p class="font-semibold">15/12/2024</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Última Atualização</p>
+                                    <p class="font-semibold">20/12/2024</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Build</p>
+                                    <p class="font-semibold">#2024.12.001</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Status do Sistema -->
+                        <div class="bg-white p-6 rounded-xl border border-gray-200 mb-6">
+                            <h4 class="font-semibold mb-4">🔄 Status do Sistema</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                                    <span class="text-sm">API Status</span>
+                                    <span class="text-green-600 font-semibold flex items-center">
+                                        <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                                        Online
+                                    </span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                                    <span class="text-sm">Base de Dados</span>
+                                    <span class="text-green-600 font-semibold flex items-center">
+                                        <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                                        Conectado
+                                    </span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                                    <span class="text-sm">CDN</span>
+                                    <span class="text-green-600 font-semibold flex items-center">
+                                        <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                                        Ativo
+                                    </span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                                    <span class="text-sm">Uptime</span>
+                                    <span class="text-green-600 font-semibold">99.9%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Métricas de Performance -->
+                        <div class="bg-white p-6 rounded-xl border border-gray-200 mb-6">
+                            <h4 class="font-semibold mb-4">📊 Métricas de Performance</h4>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="p-4 bg-blue-50 rounded-lg">
+                                    <p class="text-sm text-gray-600">Tempo de Carregamento</p>
+                                    <p class="text-2xl font-bold text-blue-600" id="loadingTime">2.1s</p>
+                                </div>
+                                <div class="p-4 bg-green-50 rounded-lg">
+                                    <p class="text-sm text-gray-600">Mais Rápido</p>
+                                    <p class="text-2xl font-bold text-green-600">50%+</p>
+                                </div>
+                                <div class="p-4 bg-purple-50 rounded-lg">
+                                    <p class="text-sm text-gray-600">Disponibilidade</p>
+                                    <p class="text-2xl font-bold text-purple-600">98%</p>
+                                </div>
+                                <div class="p-4 bg-orange-50 rounded-lg">
+                                    <p class="text-sm text-gray-600">Uso de Memória</p>
+                                    <p class="text-2xl font-bold text-orange-600" id="memoryUsage">45 MB</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ações do Sistema -->
+                        <div class="bg-white p-6 rounded-xl border border-gray-200">
+                            <h4 class="font-semibold mb-4">⚙️ Ações do Sistema</h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="HofenSettings.checkUpdates()" class="p-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                                    🔄 Verificar Atualizações
+                                </button>
+                                <button onclick="HofenSettings.runDiagnostic()" class="p-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors">
+                                    🔍 Executar Diagnóstico
+                                </button>
+                                <button onclick="HofenSettings.downloadLogs()" class="p-3 bg-purple-600 text-white rounded-lg font-medium hover:bg-purple-700 transition-colors">
+                                    📥 Download Logs
+                                </button>
+                                <button onclick="HofenSettings.restartSystem()" class="p-3 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors">
+                                    🔄 Reiniciar Sistema
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aba Informações Legais -->
+                    <div id="legal-tab" class="tab-content hidden">
+                        <div class="max-h-[70vh] overflow-y-auto pr-4">
+                            <div class="text-center mb-6">
+                                <h3 class="text-2xl font-bold text-gray-800 mb-2">Informações Legais</h3>
+                                <p class="text-sm text-gray-600">Documentação legal e regulamentação da empresa</p>
+                            </div>
+
+                            <!-- Informações da Empresa -->
+                            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl mb-6">
+                                <h4 class="font-semibold text-blue-800 mb-4">🏢 Identificação da Empresa</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <p class="text-sm text-blue-700"><strong>Denominação Social:</strong></p>
+                                        <p class="text-blue-800 font-medium">Hofen Business, Limitada</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-blue-700"><strong>NUIT:</strong></p>
+                                        <p class="text-blue-800 font-medium">400123456</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-blue-700"><strong>Registo Comercial:</strong></p>
+                                        <p class="text-blue-800 font-medium">RC/NPL/2024/001234</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-blue-700"><strong>Data de Constituição:</strong></p>
+                                        <p class="text-blue-800 font-medium">15 de Janeiro de 2024</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sede e Contactos -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">📍 Sede Social e Contactos</h4>
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <div class="space-y-3">
+                                        <div>
+                                            <p class="text-sm text-gray-600"><strong>Endereço da Sede:</strong></p>
+                                            <p class="text-gray-800">Avenida Eduardo Mondlane, nº 1234, 3º Andar</p>
+                                            <p class="text-gray-800">Bairro Central, Cidade de Nampula</p>
+                                            <p class="text-gray-800">Província de Nampula, Moçambique</p>
+                                        </div>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <p class="text-sm text-gray-600"><strong>Telefone Principal:</strong></p>
+                                                <p class="text-gray-800">+258 26 212 345</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-sm text-gray-600"><strong>Telefone Alternativo:</strong></p>
+                                                <p class="text-gray-800">+258 84 123 4567</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-sm text-gray-600"><strong>E-mail Institucional:</strong></p>
+                                                <p class="text-gray-800">geral@hofenbusiness.co.mz</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-sm text-gray-600"><strong>Website:</strong></p>
+                                                <p class="text-gray-800">www.hofenbusiness.co.mz</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Objeto Social -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">🎯 Objeto Social</h4>
+                                <div class="bg-green-50 p-4 rounded-lg">
+                                    <p class="text-green-800 text-sm mb-3 font-medium">A empresa tem como atividade principal:</p>
+                                    <ul class="text-sm text-green-700 space-y-2">
+                                        <li>• Comércio eletrónico e plataformas digitais de vendas</li>
+                                        <li>• Desenvolvimento e manutenção de software empresarial</li>
+                                        <li>• Consultoria em tecnologias de informação</li>
+                                        <li>• Serviços de marketing digital e publicidade online</li>
+                                        <li>• Formação e capacitação em tecnologias digitais</li>
+                                        <li>• Intermediação de pagamentos eletrónicos</li>
+                                        <li>• Logística e distribuição de produtos</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Capital Social -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">💰 Estrutura de Capital</h4>
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <p class="text-sm text-gray-600"><strong>Capital Social:</strong></p>
+                                            <p class="text-gray-800 font-medium">2.500.000,00 MT</p>
+                                            <p class="text-xs text-gray-500">(Dois milhões e quinhentos mil meticais)</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm text-gray-600"><strong>Capital Realizado:</strong></p>
+                                            <p class="text-gray-800 font-medium">2.500.000,00 MT</p>
+                                            <p class="text-xs text-gray-500">(100% integralizado)</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Administração -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">👥 Órgãos de Administração</h4>
+                                <div class="space-y-4">
+                                    <div class="bg-blue-50 p-4 rounded-lg">
+                                        <h5 class="font-medium text-blue-800 mb-2">Conselho de Administração</h5>
+                                        <div class="space-y-2 text-sm text-blue-700">
+                                            <p><strong>Presidente:</strong> João Carlos Mateus</p>
+                                            <p><strong>Vice-Presidente:</strong> Maria Isabel Santos</p>
+                                            <p><strong>Vogal:</strong> António Manuel Rodrigues</p>
+                                        </div>
+                                    </div>
+                                    <div class="bg-green-50 p-4 rounded-lg">
+                                        <h5 class="font-medium text-green-800 mb-2">Conselho Fiscal</h5>
+                                        <div class="space-y-2 text-sm text-green-700">
+                                            <p><strong>Presidente:</strong> Dr. Fernando José Macamo</p>
+                                            <p><strong>Vogal:</strong> Dra. Carla Fernanda Neves</p>
+                                            <p><strong>Suplente:</strong> Dr. Ricardo Paulo Soares</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Licenças e Autorizações -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">📋 Licenças e Autorizações</h4>
+                                <div class="space-y-3">
+                                    <div class="bg-gray-50 p-3 rounded-lg flex justify-between items-center">
+                                        <div>
+                                            <p class="font-medium text-gray-700">Alvará de Funcionamento</p>
+                                            <p class="text-sm text-gray-600">Conselho Municipal de Nampula</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-sm font-medium text-green-600">✅ Válido</p>
+                                            <p class="text-xs text-gray-500">Até: 31/12/2024</p>
+                                        </div>
+                                    </div>
+                                    <div class="bg-gray-50 p-3 rounded-lg flex justify-between items-center">
+                                        <div>
+                                            <p class="font-medium text-gray-700">Licença de Atividade Comercial</p>
+                                            <p class="text-sm text-gray-600">Direção Provincial do Comércio</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-sm font-medium text-green-600">✅ Válido</p>
+                                            <p class="text-xs text-gray-500">Até: 15/01/2025</p>
+                                        </div>
+                                    </div>
+                                    <div class="bg-gray-50 p-3 rounded-lg flex justify-between items-center">
+                                        <div>
+                                            <p class="font-medium text-gray-700">Certificado de Segurança Digital</p>
+                                            <p class="text-sm text-gray-600">Instituto Nacional de Comunicações</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-sm font-medium text-green-600">✅ Válido</p>
+                                            <p class="text-xs text-gray-500">Até: 20/06/2025</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Conformidade Legal -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">⚖️ Conformidade Legal</h4>
+                                <div class="bg-yellow-50 p-4 rounded-lg">
+                                    <h5 class="font-medium text-yellow-800 mb-3">Legislação Aplicável:</h5>
+                                    <ul class="text-sm text-yellow-700 space-y-2">
+                                        <li>• <strong>Código Comercial de Moçambique</strong> - Lei nº 2/2005</li>
+                                        <li>• <strong>Lei do Comércio Eletrónico</strong> - Lei nº 3/2017</li>
+                                        <li>• <strong>Lei de Proteção de Dados</strong> - Lei nº 22/2017</li>
+                                        <li>• <strong>Código dos Impostos</strong> - Lei nº 15/2002</li>
+                                        <li>• <strong>Lei do Trabalho</strong> - Lei nº 23/2007</li>
+                                        <li>• <strong>Lei das Telecomunicações</strong> - Lei nº 8/2004</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Certificações -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">🏆 Certificações e Qualidade</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="bg-green-50 p-4 rounded-lg">
+                                        <h5 class="font-medium text-green-800 mb-2">ISO 27001:2013</h5>
+                                        <p class="text-sm text-green-700">Gestão de Segurança da Informação</p>
+                                        <p class="text-xs text-green-600 mt-1">Certificado: MOZ-ISO-27001-2024-001</p>
+                                    </div>
+                                    <div class="bg-blue-50 p-4 rounded-lg">
+                                        <h5 class="font-medium text-blue-800 mb-2">ISO 9001:2015</h5>
+                                        <p class="text-sm text-blue-700">Sistema de Gestão da Qualidade</p>
+                                        <p class="text-xs text-blue-600 mt-1">Certificado: MOZ-ISO-9001-2024-002</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Seguros -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">🛡️ Seguros e Garantias</h4>
+                                <div class="space-y-3">
+                                    <div class="bg-gray-50 p-3 rounded-lg">
+                                        <div class="flex justify-between items-center">
+                                            <div>
+                                                <p class="font-medium text-gray-700">Seguro de Responsabilidade Civil</p>
+                                                <p class="text-sm text-gray-600">Seguradora Moçambique, S.A.</p>
+                                            </div>
+                                            <div class="text-right">
+                                                <p class="text-sm font-medium">5.000.000,00 MT</p>
+                                                <p class="text-xs text-gray-500">Apólice: RC-2024-789456</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="bg-gray-50 p-3 rounded-lg">
+                                        <div class="flex justify-between items-center">
+                                            <div>
+                                                <p class="font-medium text-gray-700">Seguro de Equipamentos</p>
+                                                <p class="text-sm text-gray-600">Hollard Moçambique</p>
+                                            </div>
+                                            <div class="text-right">
+                                                <p class="text-sm font-medium">2.000.000,00 MT</p>
+                                                <p class="text-xs text-gray-500">Apólice: EQ-2024-123789</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Auditoria e Contabilidade -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">📊 Auditoria e Contabilidade</h4>
+                                <div class="bg-purple-50 p-4 rounded-lg">
+                                    <div class="space-y-3">
+                                        <div>
+                                            <p class="font-medium text-purple-800">Revisor Oficial de Contas</p>
+                                            <p class="text-sm text-purple-700">Dr. Manuel António Sitoe</p>
+                                            <p class="text-xs text-purple-600">ROC nº 145/2020 - Ordem dos Revisores de Moçambique</p>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-purple-800">Contabilista Certificado</p>
+                                            <p class="text-sm text-purple-700">Dra. Fátima Isabel Macuácua</p>
+                                            <p class="text-xs text-purple-600">CC nº 892/2019 - Ordem dos Contabilistas de Moçambique</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Contactos Legais -->
+                            <div class="mb-6">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-3">📞 Contactos para Assuntos Legais</h4>
+                                <div class="bg-gradient-to-r from-red-50 to-pink-50 p-4 rounded-lg">
+                                    <div class="space-y-3">
+                                        <div>
+                                            <p class="font-medium text-red-800">Departamento Jurídico</p>
+                                            <p class="text-sm text-red-700">E-mail: juridico@hofenbusiness.co.mz</p>
+                                            <p class="text-sm text-red-700">Telefone: +258 26 212 346</p>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-red-800">Advogado da Empresa</p>
+                                            <p class="text-sm text-red-700">Dr. Carlos Eduardo Nhantumbo</p>
+                                            <p class="text-sm text-red-700">OAM nº 1234/2015</p>
+                                            <p class="text-sm text-red-700">E-mail: advogado@hofenbusiness.co.mz</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Resolução de Conflitos -->
+                            <div class="bg-orange-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-orange-800 mb-3">⚖️ Resolução de Conflitos</h4>
+                                <div class="text-sm text-orange-700 space-y-2">
+                                    <p><strong>Foro Competente:</strong> Tribunal Judicial da Província de Nampula</p>
+                                    <p><strong>Lei Aplicável:</strong> Direito Moçambicano</p>
+                                    <p><strong>Arbitragem:</strong> Centro de Arbitragem Comercial de Moçambique (CACM)</p>
+                                    <p><strong>Mediação:</strong> Disponível através do nosso departamento jurídico</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container de Notificações -->
+    <div id="notificationContainer" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        // Objeto Hofen Settings Completo e Funcional
+        const HofenSettings = {
+            // Lista de abas na ordem
+            tabOrder: ['profile', 'address', 'notifications', 'security', 'privacy', 'privacy-policy', 'legal', 'cache', 'evaluation', 'system'],
+            currentTabIndex: 0,
+            
+            // Variáveis para controle de deslize
+            touchStartX: 0,
+            touchStartY: 0,
+            touchEndX: 0,
+            touchEndY: 0,
+            isScrolling: false,
+            
+            // Gerenciamento de Modal
+            openModal() {
+                const modal = document.getElementById('settingsModal');
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    document.body.style.overflow = 'hidden';
+                    this.showTab('profile');
+                    this.initializeSwipeGestures();
+                    document.addEventListener('keydown', this.handleKeyDown.bind(this));
+                }
+            },
+
+            closeModal() {
+                const modal = document.getElementById('settingsModal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    document.body.style.overflow = 'auto';
+                    document.removeEventListener('keydown', this.handleKeyDown.bind(this));
+                }
+            },
+
+            handleKeyDown(event) {
+                if (event.key === 'Escape') {
+                    this.closeModal();
+                }
+            },
+
+            handleModalClick(event) {
+                if (event.target === event.currentTarget) {
+                    this.closeModal();
+                }
+            },
+
+            // Gerenciamento de Abas
+            showTab(tabName) {
+                // Atualizar índice atual
+                const tabIndex = this.tabOrder.indexOf(tabName);
+                if (tabIndex !== -1) {
+                    this.currentTabIndex = tabIndex;
+                }
+                
+                document.querySelectorAll('.tab-content').forEach(tab => {
+                    tab.classList.add('hidden');
+                });
+                
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                const targetTab = document.getElementById(tabName + '-tab');
+                if (targetTab) {
+                    targetTab.classList.remove('hidden');
+                }
+                
+                const targetButton = document.querySelector(`[onclick*="showTab('${tabName}')"]`);
+                if (targetButton) {
+                    targetButton.classList.add('active');
+                }
+                
+                // Atualizar indicador e nome da aba atual
+                this.updateTabIndicator();
+                this.updateCurrentTabName();
+            },
+
+            // Navegação por abas
+            nextTab() {
+                if (this.currentTabIndex < this.tabOrder.length - 1) {
+                    this.currentTabIndex++;
+                    this.showTab(this.tabOrder[this.currentTabIndex]);
+                    this.showNotification(`Navegando para: ${this.getTabDisplayName(this.tabOrder[this.currentTabIndex])} →`, 'info');
+                }
+            },
+
+            previousTab() {
+                if (this.currentTabIndex > 0) {
+                    this.currentTabIndex--;
+                    this.showTab(this.tabOrder[this.currentTabIndex]);
+                    this.showNotification(`← Navegando para: ${this.getTabDisplayName(this.tabOrder[this.currentTabIndex])}`, 'info');
+                }
+            },
+
+            // Obter nome de exibição da aba
+            getTabDisplayName(tabName) {
+                const displayNames = {
+                    'profile': 'Perfil',
+                    'address': 'Endereços',
+                    'notifications': 'Notificações',
+                    'security': 'Segurança',
+                    'privacy': 'Privacidade',
+                    'privacy-policy': 'Política de Privacidade',
+                    'legal': 'Informações Legais',
+                    'cache': 'Cache',
+                    'evaluation': 'Avaliação',
+                    'system': 'Sistema'
+                };
+                return displayNames[tabName] || tabName;
+            },
+
+            // Atualizar indicador de aba
+            updateTabIndicator() {
+                const indicator = document.getElementById('tabIndicator');
+                if (indicator) {
+                    indicator.textContent = `${this.currentTabIndex + 1}/${this.tabOrder.length}`;
+                }
+            },
+
+            // Atualizar nome da aba atual
+            updateCurrentTabName() {
+                const currentTabNameElement = document.getElementById('currentTabName');
+                if (currentTabNameElement) {
+                    const currentTabName = this.getTabDisplayName(this.tabOrder[this.currentTabIndex]);
+                    currentTabNameElement.textContent = currentTabName;
+                }
+            },
+
+            // Alternar visualização de todas as abas
+            toggleTabOverview() {
+                const modal = document.getElementById('tabOverviewModal');
+                if (modal) {
+                    if (modal.classList.contains('hidden')) {
+                        this.openTabOverview();
+                    } else {
+                        this.closeTabOverview();
+                    }
+                }
+            },
+
+            // Abrir visualização de todas as abas
+            openTabOverview() {
+                const modal = document.getElementById('tabOverviewModal');
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    this.generateTabOverviewGrid();
+                    this.updateCurrentTabName();
+                }
+            },
+
+            // Fechar visualização de todas as abas
+            closeTabOverview(event) {
+                if (event && event.target !== event.currentTarget) return;
+                
+                const modal = document.getElementById('tabOverviewModal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                }
+            },
+
+            // Gerar grid dinâmico de abas
+            generateTabOverviewGrid() {
+                const grid = document.getElementById('tabOverviewGrid');
+                if (!grid) return;
+
+                // Limpar grid existente
+                grid.innerHTML = '';
+
+                // Definir informações das abas
+                const tabsInfo = [
+                    { id: 'profile', name: 'Perfil', icon: '👤', description: 'Informações pessoais e foto', color: 'from-blue-500 to-blue-600' },
+                    { id: 'address', name: 'Endereços', icon: '📍', description: 'Gerenciar endereços de entrega', color: 'from-green-500 to-green-600' },
+                    { id: 'notifications', name: 'Notificações', icon: '🔔', description: 'Configurar alertas e avisos', color: 'from-yellow-500 to-yellow-600' },
+                    { id: 'security', name: 'Segurança', icon: '🔒', description: 'Senha e autenticação', color: 'from-red-500 to-red-600' },
+                    { id: 'privacy', name: 'Privacidade', icon: '🛡️', description: 'Controle de dados pessoais', color: 'from-purple-500 to-purple-600' },
+                    { id: 'privacy-policy', name: 'Política de Privacidade', icon: '📋', description: 'Termos e condições', color: 'from-teal-500 to-teal-600' },
+                    { id: 'legal', name: 'Informações Legais', icon: '⚖️', description: 'Documentação legal', color: 'from-pink-500 to-pink-600' },
+                    { id: 'cache', name: 'Cache', icon: '🗂️', description: 'Gerenciar dados temporários', color: 'from-indigo-500 to-indigo-600' },
+                    { id: 'evaluation', name: 'Avaliação', icon: '⭐', description: 'Avaliar a plataforma', color: 'from-orange-500 to-orange-600' },
+                    { id: 'system', name: 'Sistema', icon: '⚙️', description: 'Informações técnicas', color: 'from-gray-500 to-gray-600' }
+                ];
+
+                // Criar cards para cada aba
+                tabsInfo.forEach((tab, index) => {
+                    const isActive = index === this.currentTabIndex;
+                    const card = document.createElement('div');
+                    card.className = `relative cursor-pointer transform transition-all duration-200 hover:scale-105 ${isActive ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`;
+                    
+                    card.innerHTML = `
+                        <div class="bg-gradient-to-br ${tab.color} rounded-xl p-4 text-white shadow-lg hover:shadow-xl transition-shadow">
+                            <!-- Indicador de aba ativa -->
+                            ${isActive ? '<div class="absolute -top-2 -right-2 w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center"><span class="text-white text-xs font-bold">✓</span></div>' : ''}
+                            
+                            <!-- Ícone e número -->
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-2xl">${tab.icon}</span>
+                                <span class="text-xs bg-white bg-opacity-20 px-2 py-1 rounded-full">${index + 1}</span>
+                            </div>
+                            
+                            <!-- Nome da aba -->
+                            <h4 class="font-semibold text-sm mb-2 leading-tight">${tab.name}</h4>
+                            
+                            <!-- Descrição -->
+                            <p class="text-xs opacity-90 leading-relaxed">${tab.description}</p>
+                            
+                            <!-- Indicador de progresso (simulado) -->
+                            <div class="mt-3 bg-white bg-opacity-20 rounded-full h-1">
+                                <div class="bg-white rounded-full h-1 transition-all duration-300" style="width: ${Math.floor(Math.random() * 60 + 40)}%"></div>
+                            </div>
+                        </div>
+                    `;
+
+                    // Adicionar evento de clique
+                    card.addEventListener('click', () => {
+                        this.showTab(tab.id);
+                        this.closeTabOverview();
+                        this.showNotification(`Navegando para: ${tab.name} ${tab.icon}`, 'info');
+                    });
+
+                    // Adicionar evento de hover para feedback visual
+                    card.addEventListener('mouseenter', () => {
+                        card.style.transform = 'scale(1.05) translateY(-2px)';
+                    });
+
+                    card.addEventListener('mouseleave', () => {
+                        card.style.transform = isActive ? 'scale(1.02)' : 'scale(1)';
+                    });
+
+                    grid.appendChild(card);
+                });
+
+                // Adicionar estatísticas no final
+                const statsCard = document.createElement('div');
+                statsCard.className = 'col-span-full mt-4 bg-gradient-to-r from-gray-100 to-gray-200 rounded-xl p-4';
+                statsCard.innerHTML = `
+                    <div class="text-center">
+                        <h4 class="font-semibold text-gray-800 mb-2">📊 Estatísticas de Navegação</h4>
+                        <div class="grid grid-cols-3 gap-4 text-sm">
+                            <div>
+                                <p class="text-2xl font-bold text-blue-600">${this.tabOrder.length}</p>
+                                <p class="text-gray-600">Total de Abas</p>
+                            </div>
+                            <div>
+                                <p class="text-2xl font-bold text-green-600">${this.currentTabIndex + 1}</p>
+                                <p class="text-gray-600">Aba Atual</p>
+                            </div>
+                            <div>
+                                <p class="text-2xl font-bold text-purple-600">${Math.round(((this.currentTabIndex + 1) / this.tabOrder.length) * 100)}%</p>
+                                <p class="text-gray-600">Progresso</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(statsCard);
+            },
+
+            // Inicializar gestos de deslize
+            initializeSwipeGestures() {
+                const tabContainer = document.getElementById('tabContainer');
+                if (!tabContainer) return;
+
+                // Touch events para dispositivos móveis
+                tabContainer.addEventListener('touchstart', this.handleTouchStart.bind(this), { passive: true });
+                tabContainer.addEventListener('touchmove', this.handleTouchMove.bind(this), { passive: false });
+                tabContainer.addEventListener('touchend', this.handleTouchEnd.bind(this), { passive: true });
+
+                // Mouse events para desktop
+                tabContainer.addEventListener('mousedown', this.handleMouseDown.bind(this));
+                tabContainer.addEventListener('mousemove', this.handleMouseMove.bind(this));
+                tabContainer.addEventListener('mouseup', this.handleMouseUp.bind(this));
+                tabContainer.addEventListener('mouseleave', this.handleMouseUp.bind(this));
+
+                // Keyboard navigation
+                document.addEventListener('keydown', this.handleKeyboardNavigation.bind(this));
+            },
+
+            // Manipuladores de touch
+            handleTouchStart(e) {
+                this.touchStartX = e.touches[0].clientX;
+                this.touchStartY = e.touches[0].clientY;
+                this.isScrolling = false;
+            },
+
+            handleTouchMove(e) {
+                if (!this.touchStartX || !this.touchStartY) return;
+
+                const touchX = e.touches[0].clientX;
+                const touchY = e.touches[0].clientY;
+                const diffX = this.touchStartX - touchX;
+                const diffY = this.touchStartY - touchY;
+
+                // Determinar se é scroll vertical ou swipe horizontal
+                if (Math.abs(diffY) > Math.abs(diffX)) {
+                    this.isScrolling = true;
+                    return;
+                }
+
+                // Se for swipe horizontal, prevenir scroll
+                if (Math.abs(diffX) > 10 && !this.isScrolling) {
+                    e.preventDefault();
+                }
+            },
+
+            handleTouchEnd(e) {
+                if (!this.touchStartX || this.isScrolling) {
+                    this.touchStartX = 0;
+                    this.touchStartY = 0;
+                    return;
+                }
+
+                this.touchEndX = e.changedTouches[0].clientX;
+                const diffX = this.touchStartX - this.touchEndX;
+                const minSwipeDistance = 50;
+
+                if (Math.abs(diffX) > minSwipeDistance) {
+                    if (diffX > 0) {
+                        // Swipe left - próxima aba
+                        this.nextTab();
+                    } else {
+                        // Swipe right - aba anterior
+                        this.previousTab();
+                    }
+                }
+
+                this.touchStartX = 0;
+                this.touchStartY = 0;
+                this.touchEndX = 0;
+            },
+
+            // Manipuladores de mouse (para desktop)
+            handleMouseDown(e) {
+                this.touchStartX = e.clientX;
+                this.touchStartY = e.clientY;
+                this.isScrolling = false;
+                e.target.style.cursor = 'grabbing';
+            },
+
+            handleMouseMove(e) {
+                if (!this.touchStartX) return;
+
+                const diffX = this.touchStartX - e.clientX;
+                const diffY = this.touchStartY - e.clientY;
+
+                if (Math.abs(diffY) > Math.abs(diffX)) {
+                    this.isScrolling = true;
+                }
+            },
+
+            handleMouseUp(e) {
+                if (!this.touchStartX || this.isScrolling) {
+                    this.touchStartX = 0;
+                    this.touchStartY = 0;
+                    e.target.style.cursor = 'default';
+                    return;
+                }
+
+                this.touchEndX = e.clientX;
+                const diffX = this.touchStartX - this.touchEndX;
+                const minSwipeDistance = 100;
+
+                if (Math.abs(diffX) > minSwipeDistance) {
+                    if (diffX > 0) {
+                        this.nextTab();
+                    } else {
+                        this.previousTab();
+                    }
+                }
+
+                this.touchStartX = 0;
+                this.touchStartY = 0;
+                this.touchEndX = 0;
+                e.target.style.cursor = 'default';
+            },
+
+            // Navegação por teclado
+            handleKeyboardNavigation(e) {
+                if (!document.getElementById('settingsModal').classList.contains('hidden')) {
+                    if (e.key === 'ArrowLeft' && e.ctrlKey) {
+                        e.preventDefault();
+                        this.previousTab();
+                    } else if (e.key === 'ArrowRight' && e.ctrlKey) {
+                        e.preventDefault();
+                        this.nextTab();
+                    } else if (e.key === 'Tab' && e.ctrlKey) {
+                        e.preventDefault();
+                        this.toggleTabOverview();
+                    } else if (e.key === 'Escape') {
+                        const tabOverviewModal = document.getElementById('tabOverviewModal');
+                        if (tabOverviewModal && !tabOverviewModal.classList.contains('hidden')) {
+                            this.closeTabOverview();
+                        }
+                    }
+                }
+            },
+
+            // Gerenciamento de Fotos
+            currentStream: null,
+            currentFacingMode: 'user', // 'user' para frontal, 'environment' para traseira
+            capturedPhotoData: null,
+
+            openPhotoOptions() {
+                const photoModal = document.getElementById('photoModal');
+                if (photoModal) {
+                    photoModal.classList.remove('hidden');
+                }
+            },
+
+            closePhotoOptions() {
+                const photoModal = document.getElementById('photoModal');
+                if (photoModal) {
+                    photoModal.classList.add('hidden');
+                }
+            },
+
+            takePhoto() {
+                this.closePhotoOptions();
+                this.openCameraModal();
+            },
+
+            openCameraModal() {
+                const cameraModal = document.getElementById('cameraModal');
+                if (cameraModal) {
+                    cameraModal.classList.remove('hidden');
+                    this.initializeCamera();
+                }
+            },
+
+            closeCameraModal() {
+                const cameraModal = document.getElementById('cameraModal');
+                if (cameraModal) {
+                    cameraModal.classList.add('hidden');
+                    this.stopCamera();
+                    this.resetCameraInterface();
+                }
+            },
+
+            async initializeCamera() {
+                const video = document.getElementById('cameraVideo');
+                const status = document.getElementById('cameraStatus');
+                const captureBtn = document.getElementById('captureBtn');
+
+                if (!video || !status || !captureBtn) {
+                    this.showNotification('Erro: Elementos da câmera não encontrados', 'error');
+                    return;
+                }
+
+                try {
+                    status.textContent = 'Iniciando câmera...';
+                    captureBtn.disabled = true;
+
+                    // Verificar se o dispositivo suporta câmera
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        throw new Error('Câmera não suportada neste navegador');
+                    }
+
+                    // Configurações da câmera
+                    const constraints = {
+                        video: {
+                            facingMode: this.currentFacingMode,
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        }
+                    };
+
+                    // Solicitar acesso à câmera
+                    this.currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    video.srcObject = this.currentStream;
+
+                    // Aguardar o vídeo carregar
+                    video.onloadedmetadata = () => {
+                        status.textContent = 'Câmera ativa - Pronto para capturar';
+                        status.className = 'absolute top-4 left-4 bg-green-600 bg-opacity-80 text-white px-3 py-1 rounded-full text-sm';
+                        captureBtn.disabled = false;
+                        this.showNotification('Câmera ativada! Posicione-se e clique no botão vermelho para capturar 📷', 'success');
+                    };
+
+                } catch (error) {
+                    console.error('Erro ao acessar câmera:', error);
+                    status.textContent = 'Erro ao acessar câmera';
+                    status.className = 'absolute top-4 left-4 bg-red-600 bg-opacity-80 text-white px-3 py-1 rounded-full text-sm';
+                    
+                    let errorMessage = 'Erro ao acessar a câmera. ';
+                    if (error.name === 'NotAllowedError') {
+                        errorMessage += 'Permissão negada. Permita o acesso à câmera nas configurações do navegador.';
+                    } else if (error.name === 'NotFoundError') {
+                        errorMessage += 'Nenhuma câmera encontrada no dispositivo.';
+                    } else if (error.name === 'NotSupportedError') {
+                        errorMessage += 'Câmera não suportada neste navegador.';
+                    } else {
+                        errorMessage += 'Tente novamente ou use a opção de carregar arquivo.';
+                    }
+                    
+                    this.showNotification(errorMessage, 'error');
+                }
+            },
+
+            capturePhoto() {
+                const video = document.getElementById('cameraVideo');
+                const canvas = document.getElementById('cameraCanvas');
+                const previewDiv = document.getElementById('photoPreview');
+                const previewImg = document.getElementById('previewImage');
+                const cameraControls = document.getElementById('cameraControls');
+
+                if (!video || !canvas || !previewDiv || !previewImg || !cameraControls) {
+                    this.showNotification('Erro: Elementos de captura não encontrados', 'error');
+                    return;
+                }
+
+                try {
+                    // Configurar canvas com as dimensões do vídeo
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+
+                    // Capturar frame do vídeo
+                    const context = canvas.getContext('2d');
+                    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                    // Converter para base64
+                    this.capturedPhotoData = canvas.toDataURL('image/jpeg', 0.8);
+
+                    // Mostrar preview
+                    previewImg.src = this.capturedPhotoData;
+                    previewDiv.classList.remove('hidden');
+                    cameraControls.classList.add('hidden');
+
+                    // Parar o stream da câmera
+                    this.stopCamera();
+
+                    this.showNotification('Foto capturada! Revise e confirme se deseja usar esta foto 📸', 'success');
+
+                } catch (error) {
+                    console.error('Erro ao capturar foto:', error);
+                    this.showNotification('Erro ao capturar a foto. Tente novamente.', 'error');
+                }
+            },
+
+            retakePhoto() {
+                const previewDiv = document.getElementById('photoPreview');
+                const cameraControls = document.getElementById('cameraControls');
+
+                if (previewDiv && cameraControls) {
+                    previewDiv.classList.add('hidden');
+                    cameraControls.classList.remove('hidden');
+                    this.capturedPhotoData = null;
+                    this.initializeCamera(); // Reiniciar câmera
+                }
+            },
+
+            savePhotoToProfile() {
+                if (!this.capturedPhotoData) {
+                    this.showNotification('Nenhuma foto capturada para salvar', 'error');
+                    return;
+                }
+
+                const profilePhoto = document.getElementById('profilePhoto');
+                if (profilePhoto) {
+                    profilePhoto.src = this.capturedPhotoData;
+                    this.showNotification('Foto do perfil atualizada com sucesso! 🎉', 'success');
+                    this.closeCameraModal();
+                    
+                    // Salvar no localStorage para persistência
+                    try {
+                        localStorage.setItem('hofen_profile_photo', this.capturedPhotoData);
+                    } catch (error) {
+                        console.warn('Não foi possível salvar a foto no armazenamento local:', error);
+                    }
+                } else {
+                    this.showNotification('Erro: Elemento da foto do perfil não encontrado', 'error');
+                }
+            },
+
+            switchCamera() {
+                // Alternar entre câmera frontal e traseira
+                this.currentFacingMode = this.currentFacingMode === 'user' ? 'environment' : 'user';
+                this.stopCamera();
+                this.initializeCamera();
+                
+                const cameraType = this.currentFacingMode === 'user' ? 'frontal' : 'traseira';
+                this.showNotification(`Alternando para câmera ${cameraType}...`, 'info');
+            },
+
+            stopCamera() {
+                if (this.currentStream) {
+                    this.currentStream.getTracks().forEach(track => {
+                        track.stop();
+                    });
+                    this.currentStream = null;
+                }
+
+                const video = document.getElementById('cameraVideo');
+                if (video) {
+                    video.srcObject = null;
+                }
+            },
+
+            resetCameraInterface() {
+                const previewDiv = document.getElementById('photoPreview');
+                const cameraControls = document.getElementById('cameraControls');
+                const status = document.getElementById('cameraStatus');
+                const captureBtn = document.getElementById('captureBtn');
+
+                if (previewDiv) previewDiv.classList.add('hidden');
+                if (cameraControls) cameraControls.classList.remove('hidden');
+                if (captureBtn) captureBtn.disabled = true;
+                if (status) {
+                    status.textContent = 'Iniciando câmera...';
+                    status.className = 'absolute top-4 left-4 bg-black bg-opacity-50 text-white px-3 py-1 rounded-full text-sm';
+                }
+
+                this.capturedPhotoData = null;
+            },
+
+            uploadPhoto() {
+                const photoInput = document.getElementById('photoInput');
+                if (photoInput) {
+                    photoInput.click();
+                }
+            },
+
+            handlePhotoUpload(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const profilePhoto = document.getElementById('profilePhoto');
+                        if (profilePhoto) {
+                            profilePhoto.src = e.target.result;
+                            this.showNotification('Foto do perfil atualizada com sucesso! 📸', 'success');
+                            this.closePhotoOptions();
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                }
+            },
+
+            // Gerenciamento de Função
+            handleRoleChange() {
+                const jobTitle = document.getElementById('jobTitle');
+                const companyField = document.getElementById('company');
+                const companyHint = document.getElementById('companyHint');
+                
+                if (!jobTitle || !companyField || !companyHint) return;
+                
+                const role = jobTitle.value;
+                
+                switch(role) {
+                    case 'administrador':
+                        companyField.value = 'Hofen Business';
+                        companyField.readOnly = true;
+                        companyHint.textContent = 'Pré-definido para administradores';
+                        break;
+                    case 'vendedor':
+                        companyField.value = '';
+                        companyField.readOnly = false;
+                        companyHint.textContent = 'Digite o nome da sua empresa';
+                        break;
+                    case 'cliente':
+                        companyField.value = '';
+                        companyField.readOnly = false;
+                        companyHint.textContent = 'Opcional para clientes';
+                        break;
+                    default:
+                        companyField.readOnly = false;
+                        companyHint.textContent = 'Nome da empresa';
+                }
+            },
+
+            // Gerenciamento de Perfil
+            saveProfile() {
+                const fullName = document.getElementById('fullName');
+                const email = document.getElementById('email');
+                
+                if (!fullName || !email) {
+                    this.showNotification('Erro: Campos obrigatórios não encontrados', 'error');
+                    return;
+                }
+                
+                const fullNameValue = fullName.value.trim();
+                const emailValue = email.value.trim();
+                
+                if (!fullNameValue || !emailValue) {
+                    this.showNotification('Por favor, preencha os campos obrigatórios (Nome e E-mail)', 'error');
+                    return;
+                }
+
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(emailValue)) {
+                    this.showNotification('Por favor, insira um e-mail válido', 'error');
+                    return;
+                }
+
+                const profileData = {
+                    fullName: fullNameValue,
+                    email: emailValue,
+                    countryCode: document.getElementById('countryCode')?.value || '',
+                    phone: document.getElementById('phone')?.value.trim() || '',
+                    jobTitle: document.getElementById('jobTitle')?.value || '',
+                    company: document.getElementById('company')?.value.trim() || '',
+                    birthDate: document.getElementById('birthDate')?.value || '',
+                    gender: document.getElementById('gender')?.value || '',
+                    bio: document.getElementById('bio')?.value.trim() || ''
+                };
+
+                const saveButton = event.target;
+                const originalText = saveButton.textContent;
+                saveButton.textContent = 'Salvando...';
+                saveButton.disabled = true;
+
+                setTimeout(() => {
+                    saveButton.textContent = originalText;
+                    saveButton.disabled = false;
+                    this.showNotification('Perfil salvo com sucesso! ✅', 'success');
+                    console.log('Perfil salvo:', profileData);
+                }, 1000);
+            },
+
+            // Gerenciamento de Endereços
+            addAddress() {
+                const addressForm = document.getElementById('addressForm');
+                if (addressForm) {
+                    addressForm.classList.remove('hidden');
+                }
+            },
+
+            cancelAddress() {
+                const addressForm = document.getElementById('addressForm');
+                if (addressForm) {
+                    addressForm.classList.add('hidden');
+                    this.clearAddressForm();
+                }
+            },
+
+            saveAddress() {
+                const addressCountry = document.getElementById('addressCountry');
+                const addressCity = document.getElementById('addressCity');
+                const addressFull = document.getElementById('addressFull');
+                
+                if (!addressCountry || !addressCity || !addressFull) {
+                    this.showNotification('Erro: Campos de endereço não encontrados', 'error');
+                    return;
+                }
+                
+                const addressData = {
+                    country: addressCountry.value,
+                    city: addressCity.value.trim(),
+                    postalCode: document.getElementById('addressPostalCode')?.value.trim() || '',
+                    state: document.getElementById('addressState')?.value.trim() || '',
+                    fullAddress: addressFull.value.trim(),
+                    isDefault: document.getElementById('addressDefault')?.checked || false
+                };
+
+                if (!addressData.country || !addressData.city || !addressData.fullAddress) {
+                    this.showNotification('Por favor, preencha País, Cidade e Endereço Completo', 'error');
+                    return;
+                }
+
+                if (addressData.country === 'BR' && addressData.postalCode) {
+                    const cepRegex = /^\d{5}-?\d{3}$/;
+                    if (!cepRegex.test(addressData.postalCode)) {
+                        this.showNotification('CEP deve estar no formato 00000-000', 'error');
+                        return;
+                    }
+                }
+
+                this.addAddressToList(addressData);
+                this.cancelAddress();
+                this.showNotification('Endereço adicionado com sucesso! 📍', 'success');
+            },
+
+            addAddressToList(addressData) {
+                const addressList = document.getElementById('addressList');
+                if (!addressList) return;
+                
+                const addressDiv = document.createElement('div');
+                addressDiv.className = 'p-4 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200';
+                
+                const countryFlag = this.getCountryFlag(addressData.country);
+                
+                addressDiv.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-lg">${countryFlag}</span>
+                                <span class="font-semibold text-gray-800">${addressData.city}, ${addressData.country}</span>
+                                ${addressData.isDefault ? '<span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">Padrão</span>' : ''}
+                            </div>
+                            <p class="text-gray-600 text-sm mb-1">${addressData.fullAddress}</p>
+                            ${addressData.postalCode ? `<p class="text-gray-500 text-xs">CEP: ${addressData.postalCode}</p>` : ''}
+                            ${addressData.state ? `<p class="text-gray-500 text-xs">Estado: ${addressData.state}</p>` : ''}
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="this.parentElement.parentElement.parentElement.remove()" class="text-red-500 hover:text-red-700 text-sm font-medium">
+                                Remover
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                addressList.appendChild(addressDiv);
+            },
+
+            clearAddressForm() {
+                const fields = ['addressCountry', 'addressCity', 'addressPostalCode', 'addressState', 'addressFull'];
+                fields.forEach(fieldId => {
+                    const field = document.getElementById(fieldId);
+                    if (field) field.value = '';
+                });
+                
+                const defaultCheckbox = document.getElementById('addressDefault');
+                if (defaultCheckbox) defaultCheckbox.checked = false;
+            },
+
+            getCountryFlag(countryCode) {
+                const flags = {
+                    'BR': '🇧🇷', 'US': '🇺🇸', 'PT': '🇵🇹', 'ES': '🇪🇸', 'FR': '🇫🇷', 
+                    'DE': '🇩🇪', 'IT': '🇮🇹', 'GB': '🇬🇧'
+                };
+                return flags[countryCode] || '🌍';
+            },
+
+            // Gerenciamento de Notificações
+            saveNotifications() {
+                const notificationData = {
+                    email: document.getElementById('emailNotifications')?.checked || false,
+                    dailyReports: document.getElementById('dailyReports')?.checked || false,
+                    weeklyReports: document.getElementById('weeklyReports')?.checked || false,
+                    monthlyReports: document.getElementById('monthlyReports')?.checked || false,
+                    sms: document.getElementById('smsNotifications')?.checked || false,
+                    marketing: document.getElementById('marketingNotifications')?.checked || false,
+                    specialOffers: document.getElementById('specialOffers')?.checked || false,
+                    productNews: document.getElementById('productNews')?.checked || false,
+                    security: document.getElementById('securityAlerts')?.checked || false,
+                    loginAlerts: document.getElementById('loginAlerts')?.checked || false,
+                    passwordChange: document.getElementById('passwordChange')?.checked || false,
+                    dndStart: document.getElementById('dndStart')?.value || '22:00',
+                    dndEnd: document.getElementById('dndEnd')?.value || '08:00'
+                };
+
+                this.showNotification('Configurações de notificação salvas com sucesso! 🔔', 'success');
+                console.log('Notificações salvas:', notificationData);
+            },
+
+            // Gerenciamento de Segurança
+            changePassword() {
+                const currentPassword = document.getElementById('currentPassword');
+                const newPassword = document.getElementById('newPassword');
+                const confirmPassword = document.getElementById('confirmPassword');
+
+                if (!currentPassword || !newPassword || !confirmPassword) {
+                    this.showNotification('Erro: Campos de senha não encontrados', 'error');
+                    return;
+                }
+
+                const currentPwd = currentPassword.value;
+                const newPwd = newPassword.value;
+                const confirmPwd = confirmPassword.value;
+
+                if (!currentPwd || !newPwd || !confirmPwd) {
+                    this.showNotification('Por favor, preencha todos os campos de senha', 'error');
+                    return;
+                }
+
+                if (newPwd !== confirmPwd) {
+                    this.showNotification('A nova senha e a confirmação não coincidem', 'error');
+                    return;
+                }
+
+                if (newPwd.length < 8) {
+                    this.showNotification('A nova senha deve ter pelo menos 8 caracteres', 'error');
+                    return;
+                }
+
+                setTimeout(() => {
+                    currentPassword.value = '';
+                    newPassword.value = '';
+                    confirmPassword.value = '';
+                    this.showNotification('Senha alterada com sucesso! 🔒', 'success');
+                }, 1000);
+            },
+
+            toggle2FA() {
+                const statusElement = document.getElementById('twoFactorStatus');
+                const buttonElement = document.getElementById('twoFactorBtn');
+                
+                if (!statusElement || !buttonElement) return;
+
+                const isActive = statusElement.textContent.includes('Ativado');
+                
+                if (isActive) {
+                    statusElement.textContent = 'Desativado';
+                    statusElement.className = 'text-red-600';
+                    buttonElement.textContent = 'Ativar 2FA';
+                    this.showNotification('Autenticação de dois fatores desativada', 'info');
+                } else {
+                    statusElement.textContent = 'Ativado';
+                    statusElement.className = 'text-green-600';
+                    buttonElement.textContent = 'Desativar 2FA';
+                    this.showNotification('Autenticação de dois fatores ativada! 🔐', 'success');
+                }
+            },
+
+            // Gerenciamento de Privacidade
+            savePrivacy() {
+                const privacyData = {
+                    publicProfile: document.getElementById('publicProfile')?.checked || false,
+                    shareUsageData: document.getElementById('shareUsageData')?.checked || false,
+                    thirdPartyCookies: document.getElementById('thirdPartyCookies')?.checked || false,
+                    locationAccess: document.getElementById('locationAccess')?.checked || false
+                };
+
+                this.showNotification('Configurações de privacidade salvas com sucesso! 🛡️', 'success');
+                console.log('Privacidade salva:', privacyData);
+            },
+
+            exportData() {
+                this.showNotification('Preparando exportação dos seus dados... 📦', 'info');
+                
+                setTimeout(() => {
+                    const data = {
+                        profile: 'Dados do perfil',
+                        addresses: 'Endereços salvos',
+                        settings: 'Configurações',
+                        exportDate: new Date().toISOString()
+                    };
+                    
+                    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'hofen-dados-' + new Date().toISOString().split('T')[0] + '.json';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    
+                    this.showNotification('Dados exportados com sucesso! 📥', 'success');
+                }, 2000);
+            },
+
+            deleteAccount() {
+                if (confirm('⚠️ ATENÇÃO: Esta ação é irreversível!\n\nTem certeza que deseja excluir permanentemente sua conta? Todos os seus dados serão perdidos.')) {
+                    this.showNotification('Solicitação de exclusão enviada. Você receberá um e-mail de confirmação.', 'info');
+                }
+            },
+
+            // Gerenciamento de Cache
+            clearImageCache() {
+                this.showNotification('Limpando cache de imagens...', 'info');
+                setTimeout(() => {
+                    this.updateCacheStats('images', 0);
+                    this.showNotification('Cache de imagens limpo! 🖼️', 'success');
+                }, 1500);
+            },
+
+            clearDataCache() {
+                this.showNotification('Limpando cache de dados...', 'info');
+                setTimeout(() => {
+                    this.updateCacheStats('data', 0);
+                    this.showNotification('Cache de dados limpo! 📊', 'success');
+                }, 1500);
+            },
+
+            clearBrowserCache() {
+                this.showNotification('Limpando cache do navegador...', 'info');
+                setTimeout(() => {
+                    this.updateCacheStats('browser', 0);
+                    this.showNotification('Cache do navegador limpo! 🌐', 'success');
+                }, 1500);
+            },
+
+            clearAllCache() {
+                if (confirm('Tem certeza que deseja limpar todo o cache? Você precisará fazer login novamente em alguns serviços.')) {
+                    this.showNotification('Limpando todo o cache...', 'info');
+                    setTimeout(() => {
+                        this.updateCacheStats('all', 0);
+                        this.showNotification('Todo o cache foi limpo! 🗂️', 'success');
+                    }, 2000);
+                }
+            },
+
+            updateCacheStats(type, newSize) {
+                const totalElement = document.getElementById('totalCacheSize');
+                const lastCleanupElement = document.getElementById('lastCleanup');
+                
+                if (totalElement) {
+                    if (type === 'all') {
+                        totalElement.textContent = '0 MB';
+                    } else {
+                        const currentTotal = parseInt(totalElement.textContent);
+                        const newTotal = Math.max(0, currentTotal - (type === 'images' ? 45 : type === 'data' ? 12 : 8));
+                        totalElement.textContent = newTotal + ' MB';
+                    }
+                }
+                
+                if (lastCleanupElement) {
+                    lastCleanupElement.textContent = 'Agora';
+                }
+            },
+
+            // Sistema de Avaliação
+            initializeRating() {
+                const stars = document.querySelectorAll('.star');
+                const ratingText = document.getElementById('overallRatingText');
+                let currentRating = 0;
+
+                stars.forEach((star, index) => {
+                    star.addEventListener('click', () => {
+                        currentRating = index + 1;
+                        this.updateStars(stars, currentRating);
+                        this.updateRatingText(ratingText, currentRating);
+                    });
+
+                    star.addEventListener('mouseover', () => {
+                        this.updateStars(stars, index + 1);
+                    });
+
+                    star.addEventListener('mouseout', () => {
+                        this.updateStars(stars, currentRating);
+                    });
+
+                    star.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            star.click();
+                        }
+                    });
+                });
+            },
+
+            updateStars(stars, rating) {
+                stars.forEach((star, index) => {
+                    if (index < rating) {
+                        star.style.color = '#fbbf24';
+                    } else {
+                        star.style.color = '#d1d5db';
+                    }
+                });
+            },
+
+            updateRatingText(textElement, rating) {
+                const ratingTexts = {
+                    1: 'Muito Ruim',
+                    2: 'Ruim',
+                    3: 'Regular',
+                    4: 'Bom',
+                    5: 'Excelente'
+                };
+                
+                if (textElement) {
+                    textElement.textContent = ratingTexts[rating] || 'Nenhuma avaliação';
+                }
+            },
+
+            submitEvaluation() {
+                const rating = document.querySelectorAll('.star[style*="rgb(251, 191, 36)"]').length;
+                const comments = document.getElementById('feedbackComments')?.value.trim() || '';
+                const feedbackType = document.querySelector('input[name="feedbackType"]:checked')?.value || '';
+                const contactPermission = document.getElementById('contactPermission')?.checked || false;
+
+                if (rating === 0) {
+                    this.showNotification('Por favor, selecione uma avaliação com estrelas', 'error');
+                    return;
+                }
+
+                const evaluationData = {
+                    rating,
+                    comments,
+                    feedbackType,
+                    contactPermission,
+                    timestamp: new Date().toISOString()
+                };
+
+                this.showNotification('Enviando sua avaliação...', 'info');
+                
+                setTimeout(() => {
+                    this.showNotification('Obrigado pela sua avaliação! ⭐ Sua opinião é muito importante para nós.', 'success');
+                    console.log('Avaliação enviada:', evaluationData);
+                    
+                    document.getElementById('feedbackComments').value = '';
+                    document.querySelectorAll('input[name="feedbackType"]').forEach(radio => radio.checked = false);
+                    document.getElementById('contactPermission').checked = false;
+                    this.updateStars(document.querySelectorAll('.star'), 0);
+                    document.getElementById('overallRatingText').textContent = 'Nenhuma avaliação';
+                }, 2000);
+            },
+
+            // Funções do Sistema
+            checkUpdates() {
+                this.showNotification('Verificando atualizações...', 'info');
+                setTimeout(() => {
+                    this.showNotification('Sistema atualizado! Você está usando a versão mais recente. ✅', 'success');
+                }, 2000);
+            },
+
+            runDiagnostic() {
+                this.showNotification('Executando diagnóstico do sistema...', 'info');
+                setTimeout(() => {
+                    this.showNotification('Diagnóstico concluído! Sistema funcionando normalmente. 🔍', 'success');
+                    this.updateSystemMetrics();
+                }, 3000);
+            },
+
+            downloadLogs() {
+                this.showNotification('Preparando logs do sistema...', 'info');
+                setTimeout(() => {
+                    const logs = `HOFEN BUSINESS - LOGS DO SISTEMA
+Data: ${new Date().toLocaleString('pt-BR')}
+Versão: v2.4.1
+Build: #2024.12.001
+
+[INFO] Sistema iniciado com sucesso
+[INFO] Usuário autenticado
+[INFO] Cache carregado (65MB)
+[INFO] Conexão com API estabelecida
+[INFO] Sistema funcionando normalmente
+`;
+                    
+                    const blob = new Blob([logs], { type: 'text/plain' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'hofen-logs-' + new Date().toISOString().split('T')[0] + '.txt';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    
+                    this.showNotification('Logs baixados com sucesso! 📥', 'success');
+                }, 1500);
+            },
+
+            restartSystem() {
+                if (confirm('Tem certeza que deseja reiniciar o sistema? Você será desconectado temporariamente.')) {
+                    this.showNotification('Reiniciando sistema...', 'info');
+                    setTimeout(() => {
+                        this.showNotification('Sistema reiniciado com sucesso! 🔄', 'success');
+                        this.updateSystemMetrics();
+                    }, 3000);
+                }
+            },
+
+            updateSystemMetrics() {
+                const loadingTime = document.getElementById('loadingTime');
+                const memoryUsage = document.getElementById('memoryUsage');
+                
+                if (loadingTime) {
+                    loadingTime.textContent = (Math.random() * 2 + 1).toFixed(1) + 's';
+                }
+                
+                if (memoryUsage) {
+                    memoryUsage.textContent = Math.floor(Math.random() * 20 + 40) + ' MB';
+                }
+            },
+
+            // Sistema de Notificações
+            showNotification(message, type = 'info') {
+                const container = document.getElementById('notificationContainer');
+                if (!container) return;
+
+                const notification = document.createElement('div');
+                notification.className = `notification p-4 rounded-lg shadow-lg text-white max-w-sm ${this.getNotificationClass(type)}`;
+                
+                const icon = this.getNotificationIcon(type);
+                notification.innerHTML = `
+                    <div class="flex items-center">
+                        <span class="text-xl mr-3">${icon}</span>
+                        <span class="flex-1 text-sm">${message}</span>
+                        <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-white hover:text-gray-200">×</button>
+                    </div>
+                `;
+
+                container.appendChild(notification);
+
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        notification.remove();
+                    }
+                }, 5000);
+            },
+
+            getNotificationClass(type) {
+                const classes = {
+                    'success': 'bg-green-500',
+                    'error': 'bg-red-500',
+                    'warning': 'bg-yellow-500',
+                    'info': 'bg-blue-500'
+                };
+                return classes[type] || classes.info;
+            },
+
+            getNotificationIcon(type) {
+                const icons = {
+                    'success': '✅',
+                    'error': '❌',
+                    'warning': '⚠️',
+                    'info': 'ℹ️'
+                };
+                return icons[type] || icons.info;
+            },
+
+            // Inicialização
+            init() {
+                this.initializeRating();
+                this.loadSavedProfilePhoto();
+                
+                const commentsTextarea = document.getElementById('feedbackComments');
+                const charCount = document.getElementById('charCount');
+                
+                if (commentsTextarea && charCount) {
+                    commentsTextarea.addEventListener('input', () => {
+                        const count = commentsTextarea.value.length;
+                        charCount.textContent = `${count}/1000`;
+                        
+                        if (count > 1000) {
+                            charCount.style.color = '#ef4444';
+                        } else {
+                            charCount.style.color = '#6b7280';
+                        }
+                    });
+                }
+
+                setInterval(() => {
+                    this.updateSystemMetrics();
+                }, 30000);
+
+                // Mostrar dica de navegação na primeira vez
+                if (!localStorage.getItem('hofen_swipe_tip_shown')) {
+                    setTimeout(() => {
+                        this.showNotification('💡 Dica: Deslize horizontalmente, use Ctrl + ← → ou clique no indicador (1/10) para navegar!', 'info');
+                        localStorage.setItem('hofen_swipe_tip_shown', 'true');
+                    }, 2000);
+                }
+
+                console.log('Hofen Settings inicializado com sucesso! 🚀');
+                console.log('Funcionalidades de deslize ativadas para navegação entre abas');
+            },
+
+            // Carregar foto salva do localStorage
+            loadSavedProfilePhoto() {
+                try {
+                    const savedPhoto = localStorage.getItem('hofen_profile_photo');
+                    if (savedPhoto) {
+                        const profilePhoto = document.getElementById('profilePhoto');
+                        if (profilePhoto) {
+                            profilePhoto.src = savedPhoto;
+                        }
+                    }
+                } catch (error) {
+                    console.warn('Não foi possível carregar a foto salva:', error);
+                }
+            }
+        };
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            HofenSettings.init();
+            
+            const openBtn = document.getElementById('openSettingsBtn');
+            if (openBtn) {
+                openBtn.addEventListener('click', () => HofenSettings.openModal());
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97393751e6fc7775',t:'MTc1NTkzNzQ5My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
