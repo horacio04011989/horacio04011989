@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hofen Business — Vitrine & Carrinho de Compras</title>
+    <link rel="stylesheet" href="css/quantum.css">
+    <link rel="stylesheet" href="Style.css">
+    <style>
+        .vitrine-layout { display: grid; grid-template-columns: 1fr 370px; gap: 20px; align-items: start; }
+        @media (max-width: 960px) { .vitrine-layout { grid-template-columns: 1fr; } }
+        .cart-panel { position: sticky; top: 92px; }
+        .cart-item-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 0; border-bottom: 1px solid #f1f5f9; gap: 8px; font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="hb-header-placeholder"></div>
+
+    <div class="hb-container">
+        <div class="vitrine-layout">
+            <!-- COLUNA ESQUERDA: FILTROS & CATÁLOGO -->
+            <div>
+                <div class="hb-card" style="padding:16px;">
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <input type="text" id="vitrine-busca" placeholder="Filtrar produto por nome ou marca..." onkeyup="carregarVitrine()" style="flex:2; min-width:200px;">
+                        <select id="vitrine-cat" onchange="carregarVitrine()" style="flex:1; min-width:170px;">
+                            <option value="">Todas as Categorias</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="hb-grid-cards" id="grid-vitrine-produtos">
+                    <p>A carregar catálogo da vitrine...</p>
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: CARRINHO & PAGAMENTO ANTI-FRAUDE -->
+            <aside class="hb-card cart-panel">
+                <h2>🛒 Meu Carrinho</h2>
+                <div id="lista-itens-carrinho"></div>
+
+                <div style="background:#f8fafc; padding:12px; border-radius:10px; margin:12px 0; font-size:13.5px;">
+                    <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><strong id="cart-subtotal">0,00 MT</strong></div>
+                    <div style="display:flex; justify-content:space-between; margin:4px 0;"><span>Taxa de Entrega:</span><strong id="cart-frete">0,00 MT</strong></div>
+                    <div style="display:flex; justify-content:space-between; font-size:16px; color:#059669; border-top:1px solid #cbd5e1; padding-top:6px; margin-top:6px;">
+                        <span>Total a Pagar:</span><strong id="cart-total">0,00 MT</strong>
+                    </div>
+                </div>
+
+                <form onsubmit="finalizarCompraCheckout(event)">
+                    <label>Tipo de Entrega *</label>
+                    <select id="chk-tipo-entrega" onchange="renderizarCarrinho()">
+                        <option value="entrega_domicilio">🚚 Entrega ao Domicílio (+50 MT)</option>
+                        <option value="levantamento_loja">🏪 Levantamento na Loja (Grátis)</option>
+                    </select>
+
+                    <label>Endereço / Bairro de Entrega *</label>
+                    <input type="text" id="chk-endereco" placeholder="Ex: Nampula, Bairro Central, Av. Eduardo Mondlane" required>
+
+                    <label>Método de Pagamento *</label>
+                    <select id="chk-metodo" required>
+                        <option value="M-Pesa">📱 M-Pesa (Vodacom)</option>
+                        <option value="E-Mola">📱 E-Mola (Movitel)</option>
+                        <option value="mKesh">📱 mKesh (Tmcel)</option>
+                        <option value="Millennium BIM">🏦 Transferência Millennium BIM</option>
+                        <option value="BCI">🏦 Transferência BCI</option>
+                    </select>
+
+                    <label>ID / Referência da Transação (Anti-Fraude) *</label>
+                    <input type="text" id="chk-referencia" placeholder="Ex: MP261230.1845.A9921" required>
+
+                    <label>Telefone / Conta Pagadora *</label>
+                    <input type="text" id="chk-tel" placeholder="84 / 86 / 87..." required>
+
+                    <button type="submit" class="btn-hb btn-success" style="width:100%; margin-top:14px; padding:12px;">✔ Confirmar Pagamento & Gerar Recibo</button>
+                </form>
+                <div id="msg-checkout" class="msg-box"></div>
+            </aside>
+        </div>
+    </div>
+
+    <div id="hb-footer-placeholder"></div>
+
+    <script src="js/core.js"></script>
+    <script>
+        renderizarLayoutUnificado('vitrine');
+        const BASE_API = (typeof API_URL !== 'undefined') ? API_URL : 'http://localhost:3000/api';
+        const usuario = obterUsuarioSessao() || { cliente_id: 1, nome_completo: 'Cliente Hofen' };
+
+        async function iniciarVitrine() {
+            try {
+                const resCat = await fetch(`${BASE_API}/categorias-produtos`);
+                const cats = await resCat.json();
+                const sel = document.getElementById('vitrine-cat');
+                if (Array.isArray(cats)) {
+                    cats.forEach(c => { sel.innerHTML += `<option value="${c.categoria_produto_id}">${c.nome}</option>`; });
+                }
+            } catch (e) {}
+
+            await carregarVitrine();
+            renderizarCarrinho();
+        }
+
+        async function carregarVitrine() {
+            const busca = document.getElementById('vitrine-busca').value.trim();
+            const cat = document.getElementById('vitrine-cat').value;
+            const params = new URLSearchParams();
+            if (busca) params.append('busca', busca);
+            if (cat) params.append('categoria', cat);
+
+            try {
+                const res = await fetch(`${BASE_API}/produtos?${params.toString()}`);
+                const prods = await res.json();
+                const grid = document.getElementById('grid-vitrine-produtos');
+
+                if (!Array.isArray(prods) || prods.length === 0) {
+                    grid.innerHTML = '<div class="hb-card" style="grid-column:1/-1;">Nenhum produto encontrado com estes filtros.</div>';
+                    return;
+                }
+
+                grid.innerHTML = prods.map(p => `
+                    <div class="hb-item-card">
+                        ${p.imagem_principal ? `<img src="${p.imagem_principal}" alt="${p.nome}" class="hb-item-img">` : `<div class="hb-item-img">🛍️</div>`}
+                        <div class="hb-item-body">
+                            <div>
+                                <span class="hb-tag">${p.categoria_nome} • ${p.nome_loja}</span>
+                                <h3 style="margin:4px 0; font-size:15px;">${p.nome}</h3>
+                                <p style="font-size:12px; color:#64748b; margin:4px 0;">Stock disponível: <strong>${p.estoque} un.</strong></p>
+                            </div>
+                            <div>
+                                <div class="hb-price">
+                                    ${Number(p.preco).toLocaleString('pt-MZ', {minimumFractionDigits:2})} MT
+                                    ${p.preco_original ? `<span class="hb-price-old">${Number(p.preco_original).toLocaleString('pt-MZ')} MT</span>` : ''}
+                                </div>
+                                <button type="button" class="btn-hb btn-quantum" style="width:100%;" onclick='adicionarItemCarrinho(${JSON.stringify({produto_id: p.produto_id, loja_id: p.loja_id, nome: p.nome, preco: p.preco, taxa_entrega_base: p.taxa_entrega_base})})'>
+                                    + Adicionar ao Carrinho
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {}
+        }
+
+        function adicionarItemCarrinho(item) {
+            const cart = obterCarrinho();
+            const idx = cart.findIndex(x => x.produto_id === item.produto_id);
+            if (idx >= 0) cart[idx].quantidade += 1;
+            else cart.push({ ...item, quantidade: 1 });
+            salvarCarrinho(cart);
+            renderizarCarrinho();
+        }
+
+        function alterarQtdCarrinho(produtoId, delta) {
+            let cart = obterCarrinho();
+            const idx = cart.findIndex(x => x.produto_id === produtoId);
+            if (idx === -1) return;
+            cart[idx].quantidade += delta;
+            if (cart[idx].quantidade <= 0) cart.splice(idx, 1);
+            salvarCarrinho(cart);
+            renderizarCarrinho();
+        }
+
+        function renderizarCarrinho() {
+            const cart = obterCarrinho();
+            const box = document.getElementById('lista-itens-carrinho');
+
+            if (cart.length === 0) {
+                box.innerHTML = '<p style="font-size:13px; color:#64748b;">O seu carrinho está vazio.</p>';
+                document.getElementById('cart-subtotal').textContent = '0,00 MT';
+                document.getElementById('cart-frete').textContent = '0,00 MT';
+                document.getElementById('cart-total').textContent = '0,00 MT';
+                return;
+            }
+
+            let sub = 0;
+            box.innerHTML = cart.map(item => {
+                const linhaTotal = Number(item.preco) * Number(item.quantidade);
+                sub += linhaTotal;
+                return `
+                    <div class="cart-item-row">
+                        <div style="flex:1;">
+                            <strong>${item.nome}</strong><br>
+                            <small style="color:#64748b;">${Number(item.preco).toLocaleString('pt-MZ')} MT x ${item.quantidade}</small>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:5px;">
+                            <button type="button" class="btn-hb" style="padding:3px 8px; background:#e2e8f0; color:#0f172a;" onclick="alterarQtdCarrinho(${item.produto_id}, -1)">-</button>
+                            <strong>${item.quantidade}</strong>
+                            <button type="button" class="btn-hb" style="padding:3px 8px; background:#e2e8f0; color:#0f172a;" onclick="alterarQtdCarrinho(${item.produto_id}, 1)">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const tipoEntrega = document.getElementById('chk-tipo-entrega').value;
+            const frete = tipoEntrega === 'levantamento_loja' ? 0 : Number(cart[0].taxa_entrega_base || 50);
+            const total = sub + frete;
+
+            document.getElementById('cart-subtotal').textContent = `${sub.toLocaleString('pt-MZ', {minimumFractionDigits:2})} MT`;
+            document.getElementById('cart-frete').textContent = `${frete.toLocaleString('pt-MZ', {minimumFractionDigits:2})} MT`;
+            document.getElementById('cart-total').textContent = `${total.toLocaleString('pt-MZ', {minimumFractionDigits:2})} MT`;
+        }
+
+        async function finalizarCompraCheckout(e) {
+            e.preventDefault();
+            const cart = obterCarrinho();
+            const msg = document.getElementById('msg-checkout');
+            if (cart.length === 0) {
+                msg.className = 'msg-box erro';
+                msg.textContent = 'Adicione pelo menos um produto ao carrinho.';
+                return;
+            }
+
+            const tipoEntrega = document.getElementById('chk-tipo-entrega').value;
+            const frete = tipoEntrega === 'levantamento_loja' ? 0 : Number(cart[0].taxa_entrega_base || 50);
+
+            try {
+                const res = await fetch(`${BASE_API}/pedidos/checkout`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        cliente_id: usuario.cliente_id,
+                        itens: cart,
+                        metodo_pagamento: document.getElementById('chk-metodo').value,
+                        referencia_pagamento: document.getElementById('chk-referencia').value,
+                        numero_celular_pagamento: document.getElementById('chk-tel').value,
+                        endereco_entrega_texto: document.getElementById('chk-endereco').value,
+                        nome_recebedor: usuario.nome_completo,
+                        telefone_recebedor: document.getElementById('chk-tel').value,
+                        tipo_entrega: tipoEntrega,
+                        taxa_entrega: frete
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                salvarCarrinho([]);
+                renderizarCarrinho();
+                e.target.reset();
+                msg.className = 'msg-box ok';
+                msg.innerHTML = `✅ ${dados.mensagem}<br><strong>Recibo:</strong> ${dados.recibo.numero_recibo} | <strong>Pedido:</strong> ${dados.recibo.codigo_pedido} | <strong>Total:</strong> ${Number(dados.recibo.total_geral).toLocaleString('pt-MZ')} MT`;
+                await carregarVitrine();
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        iniciarVitrine();
+    </script>
+</body>
+</html>

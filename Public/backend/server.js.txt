@@ -1,0 +1,66 @@
+app.post('/api/pedidos', async (req, res) => {
+    const { cliente_id, itens, tipo_entrega, endereco_entrega, metodo_pagamento_id, dados_pagamento, observacoes_cliente } = req.body;
+    if (!itens || itens.length === 0) return res.status(400).json({ erro: 'O carrinho está vazio.' });
+
+    const conn = await pool.getConnection();
+    try {
+        await conn.beginTransaction();
+
+        const itensPorLoja = {};
+        for (const item of itens) {
+            if (!itensPorLoja[item.loja_id]) itensPorLoja[item.loja_id] = [];
+            itensPorLoja[item.loja_id].push(item);
+        }
+
+        const pedidosCriados = [];
+
+        for (const loja_id of Object.keys(itensPorLoja)) {
+            const listaItens = itensPorLoja[loja_id];
+            let subtotal = 0;
+            for (const i of listaItens) subtotal += Number(i.preco) * Number(i.quantidade);
+
+            let taxa_entrega = 0;
+            if (tipo_entrega === 'entrega') {
+                const [lojaRows] = await conn.query('SELECT taxa_entrega_base FROM Lojas WHERE loja_id = ?', [loja_id]);
+                taxa_entrega = lojaRows.length > 0 ? Number(lojaRows[0].taxa_entrega_base) : 50.00;
+            }
+
+            const total = subtotal + taxa_entrega;
+
+            const [resPedido] = await conn.query(`
+                INSERT INTO Pedidos (
+                    cliente_id, loja_id, status, data_pedido, subtotal, taxa_entrega, total,
+                    tipo_entrega, endereco_entrega, metodo_pagamento_id, status_pagamento,
+                    dados_pagamento, observacoes_cliente
+                ) VALUES (?, ?, 'pendente', NOW(), ?, ?, ?, ?, ?, ?, 'processando', ?, ?)
+            `, [cliente_id, loja_id, subtotal, taxa_entrega, total, tipo_entrega, endereco_entrega, metodo_pagamento_id, JSON.stringify(dados_pagamento), observacoes_cliente || null]);
+
+            const pedido_id = resPedido.insertId;
+            const [pedGerado] = await conn.query('SELECT codigo_pedido FROM Pedidos WHERE pedido_id = ?', [pedido_id]);
+            const codigo_pedido = pedGerado[0].codigo_pedido;
+
+            for (const item of listaItens) {
+                const itemSubtotal = Number(item.preco) * Number(item.quantidade);
+                await conn.query('INSERT INTO ItensPedido (pedido_id, produto_id, quantidade, preco_unitario, subtotal) VALUES (?, ?, ?, ?, ?)', [pedido_id, item.produto_id, item.quantidade, item.preco, itemSubtotal]);
+            }
+
+            await conn.query(`
+                INSERT INTO TransacoesFinanceiras (
+                    referencia_id, tipo_referencia, cliente_id, loja_id,
+                    valor_bruto, taxa_plataforma, valor_liquido, moeda,
+                    metodo_pagamento_id, dados_pagamento, status, gateway_pagamento, descricao
+                ) VALUES (?, 'pedido', ?, ?, ?, 0, ?, 'MZN', ?, ?, 'processando', ?, ?)
+            `, [pedido_id, cliente_id, loja_id, total, total, metodo_pagamento_id, JSON.stringify(dados_pagamento), dados_pagamento.gateway || 'manual', `Pagamento do Pedido ${codigo_pedido} - Hofen Business`]);
+
+            pedidosCriados.push({ pedido_id, codigo_pedido, total });
+        }
+
+        await conn.commit();
+        res.status(201).json({ sucesso: true, mensagem: 'Pedido realizado com sucesso!', pedidos: pedidosCriados });
+    } catch (erro) {
+        await conn.rollback();
+        res.status(500).json({ erro: 'Erro ao finalizar pedido: ' + erro.message });
+    } finally {
+        conn.release();
+    }
+});

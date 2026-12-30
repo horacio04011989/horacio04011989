@@ -9,7 +9,7 @@ COLLATE utf8mb4_unicode_ci;
 -- Seleciona o banco de dados para que as próximas operações sejam aplicadas a ele.
 USE hofen_business_db;
 
--- -----------------------------------------------------
+-- --------------------------------------------------metodosentregametodosentregametodosentregaprodutosprodutospedidos---
 -- Tabela para armazenar províncias/distritos
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS Provincias (
@@ -110,7 +110,6 @@ CREATE TABLE IF NOT EXISTS Clientes (
     INDEX idx_data_nascimento (data_nascimento),
     INDEX idx_status_conta (conta_ativa, conta_verificada)
 );
-
 -- -----------------------------------------------------
 -- Tabela `CategoriasLojas`
 -- Categorias das lojas disponíveis na plataforma
@@ -177,11 +176,18 @@ CREATE TABLE IF NOT EXISTS Lojas (
     taxa_entrega_base DECIMAL(10, 2) DEFAULT 0,
     pedido_minimo DECIMAL(10, 2) DEFAULT 0,
     
-    -- Horário de funcionamento
-    horario_funcionamento JSON,
+    -- Estatísticas de vendas (adicionadas para compatibilidade com triggers)
+    total_vendas INT DEFAULT 0,
+    total_faturado DECIMAL(15, 2) DEFAULT 0,
+    total_produtos INT DEFAULT 0,
+    total_pedidos_30dias INT DEFAULT 0,
+    total_faturado_30dias DECIMAL(15, 2) DEFAULT 0,
     
-    -- Redes sociais
-    redes_sociais JSON,
+    -- Horário de funcionamento (alterado de JSON para TEXT)
+    horario_funcionamento TEXT,
+    
+    -- Redes sociais (alterado de JSON para TEXT)
+    redes_sociais TEXT,
     
     FOREIGN KEY (categoria_id) REFERENCES CategoriasLojas(categoria_id),
     FOREIGN KEY (proprietario_id) REFERENCES Clientes(cliente_id),
@@ -194,7 +200,7 @@ CREATE TABLE IF NOT EXISTS Lojas (
     INDEX idx_status (ativa, aprovada_por),
     INDEX idx_localizacao (provincia_id, cidade_id),
     INDEX idx_classificacao (classificacao_media),
-    SPATIAL INDEX idx_coordenadas (latitude, longitude)
+    INDEX idx_coordenadas (latitude, longitude)
 );
 
 -- -----------------------------------------------------
@@ -236,11 +242,11 @@ CREATE TABLE IF NOT EXISTS Produtos (
     
     -- Imagens (será armazenado o caminho para as imagens)
     imagem_principal VARCHAR(255),
-    imagens_adicionais JSON,
+    imagens_adicionais TEXT, -- Alterado de JSON para TEXT
     
-    -- Especificações
-    especificacoes_tecnicas JSON,
-    atributos JSON, -- Cor, tamanho, etc.
+    -- Especificações (alterado de JSON para TEXT)
+    especificacoes_tecnicas TEXT,
+    atributos TEXT, -- Cor, tamanho, etc. Alterado de JSON para TEXT
     
     -- Dimensões e peso
     peso DECIMAL(8, 2), -- em kg
@@ -328,8 +334,8 @@ CREATE TABLE IF NOT EXISTS Servicos (
     duracao_estimada INT, -- em minutos
     unidade_duracao ENUM('minutos', 'horas', 'dias') DEFAULT 'minutos',
     
-    -- Área de Cobertura
-    areas_cobertura JSON,
+    -- Área de Cobertura (alterado de JSON para TEXT)
+    areas_cobertura TEXT,
     raio_cobertura INT, -- em km
     
     -- Qualificações
@@ -337,8 +343,8 @@ CREATE TABLE IF NOT EXISTS Servicos (
     certificacoes TEXT,
     habilidades TEXT,
     
-    -- Disponibilidade
-    disponibilidade JSON,
+    -- Disponibilidade (alterado de JSON para TEXT)
+    disponibilidade TEXT,
     tempo_resposta INT, -- em horas
     
     -- Status
@@ -396,8 +402,8 @@ CREATE TABLE IF NOT EXISTS Advogados (
     experiencia_anos INT,
     especialidade_principal_id INT,
     
-    -- Áreas de Atuação
-    areas_atuacao JSON,
+    -- Áreas de Atuação (alterado de JSON para TEXT)
+    areas_atuacao TEXT,
     
     -- Informações Profissionais
     formacao_academica TEXT,
@@ -405,8 +411,8 @@ CREATE TABLE IF NOT EXISTS Advogados (
     universidade VARCHAR(255),
     ano_formatura YEAR,
     
-    -- Idiomas
-    idiomas JSON,
+    -- Idiomas (alterado de JSON para TEXT)
+    idiomas TEXT,
     
     -- Contacto Profissional
     escritorio_nome VARCHAR(255),
@@ -418,10 +424,12 @@ CREATE TABLE IF NOT EXISTS Advogados (
     -- Honorários
     valor_consulta DECIMAL(10, 2),
     aceita_planos BOOLEAN DEFAULT false,
-    formas_pagamento JSON,
     
-    -- Disponibilidade
-    disponibilidade JSON,
+    -- Formas de pagamento (alterado de JSON para TEXT)
+    formas_pagamento TEXT,
+    
+    -- Disponibilidade (alterado de JSON para TEXT)
+    disponibilidade TEXT,
     
     -- Status
     verificado BOOLEAN DEFAULT false,
@@ -463,9 +471,13 @@ CREATE TABLE IF NOT EXISTS MetodosEntrega (
     custo DECIMAL(10, 2) NOT NULL,
     custo_gratuito_acima DECIMAL(10, 2),
     ativo BOOLEAN DEFAULT true,
-    regioes_atendidas JSON,
+    
+    -- Regiões atendidas (alterado de JSON para TEXT)
+    regioes_atendidas TEXT,
     restricoes_peso DECIMAL(8, 2), -- em kg
-    restricoes_dimensoes JSON,
+    
+    -- Restrições de dimensões (alterado de JSON para TEXT)
+    restricoes_dimensoes TEXT,
     
     INDEX idx_ativo (ativo),
     INDEX idx_custo (custo)
@@ -481,8 +493,12 @@ CREATE TABLE IF NOT EXISTS MetodosPagamento (
     descricao TEXT,
     tipo ENUM('cartao', 'digital', 'transferencia', 'dinheiro') NOT NULL,
     ativo BOOLEAN DEFAULT true,
-    taxas JSON,
-    configuracoes JSON,
+    
+    -- Taxas (alterado de JSON para TEXT)
+    taxas TEXT,
+    
+    -- Configurações (alterado de JSON para TEXT)
+    configuracoes TEXT,
     ordem_exibicao INT DEFAULT 0,
     
     INDEX idx_ativo (ativo),
@@ -514,7 +530,9 @@ CREATE TABLE IF NOT EXISTS Pedidos (
     -- Informações de Entrega
     tipo_entrega ENUM('entrega', 'retirada') NOT NULL,
     metodo_entrega_id INT,
-    endereco_entrega JSON,
+    
+    -- Endereço de entrega (alterado de JSON para TEXT)
+    endereco_entrega TEXT,
     data_estimada_entrega DATETIME,
     data_entrega DATETIME,
     
@@ -527,7 +545,9 @@ CREATE TABLE IF NOT EXISTS Pedidos (
     status_pagamento ENUM('pendente', 'processando', 'aprovado', 'falhou', 'reembolsado', 'estornado') DEFAULT 'pendente',
     data_pagamento DATETIME,
     id_transacao VARCHAR(255),
-    dados_pagamento JSON,
+    
+    -- Dados de pagamento (alterado de JSON para TEXT)
+    dados_pagamento TEXT,
     
     -- Observações
     observacoes_cliente TEXT,
@@ -600,7 +620,9 @@ CREATE TABLE IF NOT EXISTS AgendamentosServicos (
     
     -- Localização
     tipo_local ENUM('local_cliente', 'local_prestador', 'online') NOT NULL,
-    endereco_prestacao JSON,
+    
+    -- Endereço de prestação (alterado de JSON para TEXT)
+    endereco_prestacao TEXT,
     link_videoconferencia VARCHAR(500),
     
     -- Valores
@@ -662,7 +684,8 @@ CREATE TABLE IF NOT EXISTS ConsultasAdvocacia (
     data_status DATETIME,
     
     -- Localização
-    endereco_consulta JSON,
+    -- Endereço de consulta (alterado de JSON para TEXT)
+    endereco_consulta TEXT,
     link_videoconferencia VARCHAR(500),
     telefone_contato VARCHAR(20),
     
@@ -678,7 +701,9 @@ CREATE TABLE IF NOT EXISTS ConsultasAdvocacia (
     
     -- Informações do caso
     descricao_caso TEXT,
-    documentos_anexos JSON,
+    
+    -- Documentos anexos (alterado de JSON para TEXT)
+    documentos_anexos TEXT,
     area_direito VARCHAR(100),
     urgencia ENUM('baixa', 'media', 'alta') DEFAULT 'media',
     
@@ -761,7 +786,7 @@ CREATE TABLE IF NOT EXISTS CuponsPromocionais (
     tipo_desconto ENUM('percentual', 'valor_fixo') NOT NULL,
     valor_desconto DECIMAL(10, 2) NOT NULL,
     
-    -- Limites e restrições
+    -- Limites and restrições
     valor_minimo_pedido DECIMAL(10, 2) DEFAULT 0,
     valor_maximo_desconto DECIMAL(10, 2),
     usos_maximos INT DEFAULT 1,
@@ -772,12 +797,12 @@ CREATE TABLE IF NOT EXISTS CuponsPromocionais (
     data_validade_inicio DATETIME,
     data_validade_fim DATETIME NOT NULL,
     
-    -- Aplicabilidade
-    aplicavel_categorias JSON,
-    aplicavel_lojas JSON,
-    aplicavel_produtos JSON,
-    aplicavel_servicos JSON,
-    aplicavel_clientes JSON, -- IDs de clientes específicos
+    -- Aplicabilidade (alterado de JSON para TEXT)
+    aplicavel_categorias TEXT,
+    aplicavel_lojas TEXT,
+    aplicavel_produtos TEXT,
+    aplicavel_servicos TEXT,
+    aplicavel_clientes TEXT, -- IDs de clientes específicos
     
     -- Status
     ativo BOOLEAN DEFAULT true,
@@ -860,7 +885,7 @@ CREATE TABLE IF NOT EXISTS Favoritos (
 
 -- -----------------------------------------------------
 -- Tabela `Mensagens`
--- Mensagens entre usuários e lojas/prestadores
+-- Mensagens entre usuários and lojas/prestadores
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS Mensagens (
     mensagem_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -881,8 +906,8 @@ CREATE TABLE IF NOT EXISTS Mensagens (
     data_leitura DATETIME,
     arquivada BOOLEAN DEFAULT false,
     
-    -- Anexos
-    anexos JSON,
+    -- Anexos (alterado de JSON para TEXT)
+    anexos TEXT,
     
     data_envio TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     data_atualizacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -959,7 +984,9 @@ CREATE TABLE IF NOT EXISTS TransacoesFinanceiras (
     
     -- Método de pagamento
     metodo_pagamento_id INT,
-    dados_pagamento JSON,
+    
+    -- Dados de pagamento (alterado de JSON para TEXT)
+    dados_pagamento TEXT,
     
     -- Status
     status ENUM('pendente', 'processando', 'concluido', 'falhou', 'reembolsado', 'estornado', 'contestado') DEFAULT 'pendente',
@@ -968,7 +995,9 @@ CREATE TABLE IF NOT EXISTS TransacoesFinanceiras (
     -- Gateway de pagamento
     gateway_pagamento VARCHAR(100),
     id_transacao_gateway VARCHAR(255),
-    dados_transacao JSON,
+    
+    -- Dados da transação (alterado de JSON para TEXT)
+    dados_transacao TEXT,
     
     -- Informações de reembolso
     data_reembolso DATETIME,
@@ -976,7 +1005,9 @@ CREATE TABLE IF NOT EXISTS TransacoesFinanceiras (
     
     -- Metadados
     descricao TEXT,
-    metadata JSON,
+    
+    -- Metadata (alterado de JSON para TEXT)
+    metadata TEXT,
     
     data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     data_atualizacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -1004,10 +1035,10 @@ CREATE TABLE IF NOT EXISTS HistoricoAuditoria (
     registro_id INT NOT NULL,
     acao ENUM('INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'ACCESS') NOT NULL,
     
-    -- Dados
-    dados_anteriores JSON,
-    dados_novos JSON,
-    diferencas JSON,
+    -- Dados (alterado de JSON para TEXT)
+    dados_anteriores TEXT,
+    dados_novos TEXT,
+    diferencas TEXT,
     
     -- Usuário e contexto
     usuario_id INT NOT NULL,
@@ -1428,54 +1459,53 @@ INSERT INTO Provincias (nome, codigo) VALUES
 -- INSERÇÃO DADOS INICIAIS - CATEGORIAS DE LOJAS
 -- -----------------------------------------------------
 INSERT INTO CategoriasLojas (nome, descricao, icone, ordem_exibicao, quantidade_lojas) VALUES
-('Moda & Vestuário', 'Roupas, calçados e acessórios fashion', 'shopping-bag', 1, 135),
-('Eletrônicos', 'Dispositivos eletrônicos e tecnologia', 'smartphone', 2, 85),
+('Moda & Vestuário', 'Roupas, calçados and acessórios fashion', 'shopping-bag', 1, 135),
+('Eletrônicos', 'Dispositivos eletrônicos and tecnologia', 'smartphone', 2, 85),
 ('Eletrodomésticos', 'Aparelhos eletrodomésticos para casa', 'home', 3, 29),
-('Casa & Decoração', 'Móveis e artigos para decoração', 'heart', 4, 70),
-('Alimentação', 'Supermercados, mercearias e produtos alimentares', 'shopping-cart', 5, 65),
+('Casa & Decoração', 'Móveis and artigos para decoração', 'heart', 4, 70),
+('Alimentação', 'Supermercados, mercearias and produtos alimentares', 'shopping-cart', 5, 65),
 ('Restaurantes', 'Estabelecimentos de alimentação', 'utensils', 6, 65),
-('Saúde & Beleza', 'Cosméticos, produtos de beleza e farmácia', 'heartbeat', 7, 52),
-('Esportes', 'Artigos esportivos e equipamentos', 'dumbbell', 8, 40),
-('Livros e Educação', 'Livrarias e material educacional', 'book', 9, 28),
-('Automotivo', 'Peças e acessórios para automóveis', 'car', 10, 28),
-('Pet Shop', 'Produtos e serviços para animais de estimação', 'paw', 11, 16),
-('Joias & Acessórios', 'Jóias, relógios e acessórios finos', 'gem', 12, 15),
-(''),
-('Motorizadas', 'Motos, scooters e acessórios', 'motorcycle', 13, 20);
+('Saúde & Beleza', 'Cosméticos, produtos de beleza and farmácia', 'heartbeat', 7, 52),
+('Esportes', 'Artigos esportivos and equipamentos', 'dumbbell', 8, 40),
+('Livros & Educação', 'Livrarias and material educacional', 'book', 9, 28),
+('Automotivo', 'Peças and acessórios para automóveis', 'car', 10, 28),
+('Pet Shop', 'Produtos and serviços para animais de estimação', 'paw', 11, 16),
+('Joias & Acessórios', 'Jóias, relógios and acessórios finos', 'gem', 12, 15),
+('Motorizadas', 'Motos, scooters and acessórios', 'motorcycle', 13, 20);
 
 -- -----------------------------------------------------
 -- INSERÇÃO DADOS INICIAIS - CATEGORIAS DE SERVIÇOS
 -- -----------------------------------------------------
 INSERT INTO CategoriasServicos (nome, descricao, icone, ordem_exibicao) VALUES
-('Salão de Beleza', 'Cortes, penteados e tratamentos estéticos', 'scissors', 1),
-('Reparos Domésticos', 'Serviços de elétrica, encanamento, pintura e construção', 'tools', 2),
+('Salão de Beleza', 'Cortes, penteados and tratamentos estéticos', 'scissors', 1),
+('Reparos Domésticos', 'Serviços de elétrica, encanamento, pintura and construção', 'tools', 2),
 ('Aulas Particulares', 'Aulas de reforço em diversas disciplinas', 'book-open', 3),
-('Distribuição e Entrega', 'Serviços de transporte e entrega de mercadorias', 'truck', 4),
-('Serviços de TI', 'Suporte técnico e desenvolvimento', 'monitor', 5),
-('Limpeza', 'Serviços de limpeza residencial e comercial', 'home', 6),
-('Eventos', 'Organização e serviços para eventos', 'calendar', 7),
-('Saúde', 'Serviços de saúde e bem-estar', 'heart', 8),
+('Distribuição and Entrega', 'Serviços de transporte and entrega de mercadorias', 'truck', 4),
+('Serviços de TI', 'Suporte técnico and desenvolvimento', 'monitor', 5),
+('Limpeza', 'Serviços de limpeza residencial and comercial', 'home', 6),
+('Eventos', 'Organização and serviços para eventos', 'calendar', 7),
+('Saúde', 'Serviços de saúde and bem-estar', 'heart', 8),
 ('Consultoria', 'Serviços de consultoria profissional', 'briefcase', 9),
-('Automotivo', 'Serviços mecânicos e automotivos', 'car', 10);
+('Automotivo', 'Serviços mecânicos and automotivos', 'car', 10);
 
 -- -----------------------------------------------------
 -- INSERÇÃO DADOS INICIAIS - ESPECIALIDADES ADVOCACIA
 -- -----------------------------------------------------
 INSERT INTO EspecialidadesAdvocacia (nome, descricao, icone, ordem_exibicao) VALUES
-('Direito Civil', 'Direito das obrigações, contratos e responsabilidade civil', 'balance-scale', 1),
-('Direito Penal', 'Defesa criminal e processo penal', 'gavel', 2),
-('Direito Trabalhista', 'Relações de trabalho e direito do trabalho', 'briefcase', 3),
-('Direito Familiar', 'Divórcio, guarda de filhos e direito de família', 'heart', 4),
-('Direito Imobiliário', 'Questões relacionadas a propriedade e transações imobiliárias', 'home', 5),
-('Direito Comercial', 'Direito empresarial e comercial', 'building', 6),
-('Direito Tributário', 'Questões fiscais e tributárias', 'calculator', 7),
-('Direito Administrativo', 'Direito público e administrativo', 'landmark', 8),
+('Direito Civil', 'Direito das obrigações, contratos and responsabilidade civil', 'balance-scale', 1),
+('Direito Penal', 'Defesa criminal and processo penal', 'gavel', 2),
+('Direito Trabalhista', 'Relações de trabalho and direito do trabalho', 'briefcase', 3),
+('Direito Familiar', 'Divórcio, guarda de filhos and direito de família', 'heart', 4),
+('Direito Imobiliário', 'Questões relacionadas a propriedade and transações imobiliárias', 'home', 5),
+('Direito Comercial', 'Direito empresarial and comercial', 'building', 6),
+('Direito Tributário', 'Questões fiscais and tributárias', 'calculator', 7),
+('Direito Administrativo', 'Direito público and administrativo', 'landmark', 8),
 ('Direito do Consumidor', 'Proteção aos direitos do consumidor', 'shopping-cart', 9),
-('Direito Digital', 'Leis de tecnologia e internet', 'laptop', 10),
+('Direito Digital', 'Leis de tecnologia and internet', 'laptop', 10),
 ('Direito Internacional', 'Questões jurídicas internacionais', 'globe', 11),
-('Direito Ambiental', 'Leis ambientais e sustentabilidade', 'leaf', 12),
+('Direito Ambiental', 'Leis ambientais and sustentabilidade', 'leaf', 12),
 ('Direito da Saúde', 'Questões jurídicas na área da saúde', 'heartbeat', 13),
-('Direito Sucessório', 'Heranças e testamentos', 'file-contract', 14);
+('Direito Sucessório', 'Heranças and testamentos', 'file-contract', 14);
 
 -- -----------------------------------------------------
 -- INSERÇÃO DADOS INICIAIS - MÉTODOS DE ENTREGA
@@ -1549,6 +1579,142 @@ ALTER TABLE Produtos COMMENT = 'Produtos disponíveis para venda';
 ALTER TABLE Pedidos COMMENT = 'Pedidos de compra realizados';
 ALTER TABLE Servicos COMMENT = 'Serviços oferecidos na plataforma';
 ALTER TABLE Advogados COMMENT = 'Advogados cadastrados na plataforma';
+
+-- -----------------------------------------------------
+-- FUNÇÕES E PROCEDURES ADICIONAIS PARA NODE.JS
+-- -----------------------------------------------------
+DELIMITER //
+
+-- Função para verificar se um email já está em uso
+CREATE FUNCTION VerificarEmailExistente(email_param VARCHAR(255))
+RETURNS BOOLEAN
+DETERMINISTIC
+BEGIN
+    DECLARE email_count INT;
+    SELECT COUNT(*) INTO email_count FROM Clientes WHERE email_principal = email_param;
+    RETURN email_count > 0;
+END//
+
+-- Função para obter estatísticas do cliente
+CREATE PROCEDURE ObterEstatisticasCliente(IN cliente_id_param INT)
+BEGIN
+    SELECT 
+        c.cliente_id,
+        c.nome_completo,
+        COUNT(DISTINCT p.pedido_id) as total_pedidos,
+        COUNT(DISTINCT a.agendamento_id) as total_agendamentos,
+        COUNT(DISTINCT co.consulta_id) as total_consultas,
+        COALESCE(SUM(p.total), 0) as total_gasto,
+        COUNT(DISTINCT f.favorito_id) as total_favoritos
+    FROM Clientes c
+    LEFT JOIN Pedidos p ON c.cliente_id = p.cliente_id AND p.status = 'entregue'
+    LEFT JOIN AgendamentosServicos a ON c.cliente_id = a.cliente_id AND a.status = 'concluido'
+    LEFT JOIN ConsultasAdvocacia co ON c.cliente_id = co.cliente_id AND co.status = 'concluida'
+    LEFT JOIN Favoritos f ON c.cliente_id = f.cliente_id
+    WHERE c.cliente_id = cliente_id_param
+    GROUP BY c.cliente_id;
+END//
+
+-- Função para buscar produtos por filtros (para API)
+CREATE PROCEDURE BuscarProdutos(
+    IN search_term VARCHAR(255),
+    IN categoria_id_param INT,
+    IN loja_id_param INT,
+    IN preco_min DECIMAL(10,2),
+    IN preco_max DECIMAL(10,2),
+    IN offset_param INT,
+    IN limit_param INT
+)
+BEGIN
+    SET @query = '
+        SELECT 
+            p.produto_id,
+            p.nome,
+            p.descricao,
+            p.preco,
+            p.preco_original,
+            p.imagem_principal,
+            p.classificacao_media,
+            p.total_avaliacoes,
+            l.nome as nome_loja,
+            l.loja_id,
+            c.nome as categoria
+        FROM Produtos p
+        JOIN Lojas l ON p.loja_id = l.loja_id
+        JOIN CategoriasProdutos c ON p.categoria_produto_id = c.categoria_produto_id
+        WHERE p.disponivel = true AND l.ativa = true
+    ';
+    
+    IF search_term IS NOT NULL AND search_term != '' THEN
+        SET @query = CONCAT(@query, ' AND (p.nome LIKE ''%', search_term, '%'' OR p.descricao LIKE ''%', search_term, '%'')');
+    END IF;
+    
+    IF categoria_id_param IS NOT NULL THEN
+        SET @query = CONCAT(@query, ' AND p.categoria_produto_id = ', categoria_id_param);
+    END IF;
+    
+    IF loja_id_param IS NOT NULL THEN
+        SET @query = CONCAT(@query, ' AND p.loja_id = ', loja_id_param);
+    END IF;
+    
+    IF preco_min IS NOT NULL THEN
+        SET @query = CONCAT(@query, ' AND p.preco >= ', preco_min);
+    END IF;
+    
+    IF preco_max IS NOT NULL THEN
+        SET @query = CONCAT(@query, ' AND p.preco <= ', preco_max);
+    END IF;
+    
+    SET @query = CONCAT(@query, ' ORDER BY p.em_destaque DESC, p.data_criacao DESC');
+    
+    IF limit_param IS NOT NULL THEN
+        SET @query = CONCAT(@query, ' LIMIT ', limit_param);
+        IF offset_param IS NOT NULL THEN
+            SET @query = CONCAT(@query, ' OFFSET ', offset_param);
+        END IF;
+    END IF;
+    
+    PREPARE stmt FROM @query;
+    EXECUTE stmt;
+    DEALLOCATE PREPARE stmt;
+END//
+
+-- Função para registrar logs de API (útil para debugging)
+CREATE PROCEDURE RegistrarLogAPI(
+    IN endpoint VARCHAR(255),
+    IN metodo VARCHAR(10),
+    IN status_code INT,
+    IN cliente_id_param INT,
+    IN tempo_execucao INT,
+    IN user_agent TEXT,
+    IN ip_address VARCHAR(45)
+)
+BEGIN
+    INSERT INTO HistoricoAuditoria (
+        tabela_afetada, 
+        registro_id, 
+        acao, 
+        dados_novos, 
+        usuario_id, 
+        ip_address, 
+        user_agent,
+        severidade
+    ) VALUES (
+        'API',
+        0,
+        'ACCESS',
+        CONCAT('{"endpoint": "', endpoint, '", "metodo": "', metodo, '", "status_code": ', status_code, ', "tempo_execucao": ', tempo_execucao, '}'),
+        cliente_id_param,
+        ip_address,
+        user_agent,
+        CASE 
+            WHEN status_code >= 400 THEN 'error'
+            ELSE 'info'
+        END
+    );
+END//
+
+DELIMITER ;
 
 -- Mensagem de conclusão
 SELECT 'Banco de dados Hofen Business criado com sucesso!' as Status;

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hofen Business — Painel do Vendedor & Gestão de Stock</title>
+    <link rel="stylesheet" href="css/quantum.css">
+    <link rel="stylesheet" href="Style.css">
+    <style>
+        .grid-vend-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        @media (max-width: 820px) { .grid-vend-2 { grid-template-columns: 1fr; } }
+        .tabela-produtos-vend {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+        .tabela-produtos-vend th, .tabela-produtos-vend td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        .tabela-produtos-vend th {
+            background: #f8fafc;
+            font-weight: 700;
+            color: #334155;
+        }
+        .modal-editar-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 22, 0.75);
+            z-index: 3200;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .modal-editar-bg.aberto { display: flex; }
+        .modal-editar-card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            max-width: 440px;
+            width: 100%;
+            border: 1.5px solid #00f0ff;
+            box-shadow: 0 20px 45px rgba(0,0,0,0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="hb-header-placeholder"></div>
+
+    <div class="hb-container">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+            <h1 style="margin:0; font-size:22px;">🏪 Painel de Gestão do Vendedor</h1>
+            <span id="vend-titular-badge" style="background:#eff6ff; color:#1d4ed8; padding:6px 12px; border-radius:20px; font-size:12.5px; font-weight:bold;"></span>
+        </div>
+
+        <div class="grid-vend-2">
+            <!-- FORMULÁRIO 1: CADASTRAR NOVA LOJA / FILIAL -->
+            <div class="hb-card">
+                <h2>➕ Abrir Nova Loja / Filial</h2>
+                <form onsubmit="cadastrarLoja(event)">
+                    <label>Nome da Loja / Filial *</label>
+                    <input type="text" id="loja-nome" placeholder="Ex: Hofen Tech Nacala" required>
+
+                    <div class="grid-vend-2" style="gap:10px;">
+                        <div>
+                            <label>Categoria *</label>
+                            <select id="loja-cat" required></select>
+                        </div>
+                        <div>
+                            <label>NUIT (Opcional)</label>
+                            <input type="text" id="loja-nuit" placeholder="400XXXXXX">
+                        </div>
+                    </div>
+
+                    <div class="grid-vend-2" style="gap:10px;">
+                        <div>
+                            <label>País *</label>
+                            <select id="loja-pais" required></select>
+                        </div>
+                        <div>
+                            <label>Província / Estado *</label>
+                            <select id="loja-prov" required></select>
+                        </div>
+                    </div>
+
+                    <div class="grid-vend-2" style="gap:10px;">
+                        <div>
+                            <label>Cidade / Distrito *</label>
+                            <select id="loja-cidade" required></select>
+                        </div>
+                        <div>
+                            <label>Caixa Postal / CEP</label>
+                            <input type="text" id="loja-cp" placeholder="3100">
+                        </div>
+                    </div>
+
+                    <div class="grid-vend-2" style="gap:10px;">
+                        <div>
+                            <label>Bairro *</label>
+                            <input type="text" id="loja-bairro" placeholder="Ex: Zona Baixa" required>
+                        </div>
+                        <div>
+                            <label>Taxa de Entrega Base (MT) *</label>
+                            <input type="number" id="loja-taxa" value="50" min="0" required>
+                        </div>
+                    </div>
+
+                    <div class="grid-vend-2" style="gap:10px;">
+                        <div>
+                            <label>E-mail da Loja *</label>
+                            <input type="email" id="loja-email" required>
+                        </div>
+                        <div>
+                            <label>Telefone / WhatsApp *</label>
+                            <input type="text" id="loja-tel" required>
+                        </div>
+                    </div>
+
+                    <label>Descrição da Loja</label>
+                    <textarea id="loja-desc" rows="2"></textarea>
+
+                    <button type="submit" class="btn-hb btn-quantum" style="width:100%; margin-top:12px;">Criar e Ativar Loja</button>
+                </form>
+                <div id="msg-loja" class="msg-box"></div>
+            </div>
+
+            <!-- FORMULÁRIO 2: PUBLICAR NOVO PRODUTO -->
+            <div class="hb-card">
+                <h2>📦 Publicar Produto na Vitrine</h2>
+                <form onsubmit="publicarProduto(event)">
+                    <label>Selecione a Loja *</label>
+                    <select id="prod-loja" required></select>
+
+                    <div class="grid-vend-2" style="gap:10px;">
+                        <div>
+                            <label>Nome do Produto *</label>
+                            <input type="text" id="prod-nome" placeholder="Ex: Samsung Galaxy S24" required>
+                        </div>
+                        <div>
+                            <label>Categoria *</label>
+                            <select id="prod-cat" required></select>
+                        </div>
+                    </div>
+
+                    <div class="grid-vend-2" style="gap:10px;">
+                        <div>
+                            <label>Marca</label>
+                            <input type="text" id="prod-marca" placeholder="Ex: Samsung">
+                        </div>
+                        <div>
+                            <label>SKU / Código (Opcional)</label>
+                            <input type="text" id="prod-sku" placeholder="Gerado automaticamente">
+                        </div>
+                    </div>
+
+                    <div class="grid-vend-2" style="gap:10px;">
+                        <div>
+                            <label>Preço de Venda (MT) *</label>
+                            <input type="number" id="prod-preco" step="0.01" min="1" required>
+                        </div>
+                        <div>
+                            <label>Preço Anterior / Promoção (Opcional)</label>
+                            <input type="number" id="prod-preco-orig" step="0.01">
+                        </div>
+                    </div>
+
+                    <div class="grid-vend-2" style="gap:10px;">
+                        <div>
+                            <label>Stock Inicial (Unidades) *</label>
+                            <input type="number" id="prod-estoque" value="10" min="1" required>
+                        </div>
+                        <div>
+                            <label>URL da Imagem (Opcional)</label>
+                            <input type="text" id="prod-img" placeholder="img/produto.jpg">
+                        </div>
+                    </div>
+
+                    <label>Descrição Técnica</label>
+                    <textarea id="prod-desc" rows="2"></textarea>
+
+                    <button type="submit" class="btn-hb btn-success" style="width:100%; margin-top:12px;">Publicar Produto</button>
+                </form>
+                <div id="msg-prod" class="msg-box"></div>
+            </div>
+        </div>
+
+        <!-- CATÁLOGO DO VENDEDOR COM BOTÃO EDITAR STOCK/PREÇO -->
+        <div class="hb-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                <h2 style="margin:0; border:none; padding:0;">📊 Meus Produtos Publicados (Gestão de Stock & Preço)</h2>
+                <input type="text" id="busca-prod-vend" onkeyup="filtrarTabelaProdutos()" placeholder="Filtrar produto ou loja..." style="max-width:260px; margin:0;">
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="tabela-produtos-vend">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Produto</th>
+                            <th>Loja</th>
+                            <th>Preço Atual</th>
+                            <th>Stock</th>
+                            <th>Estado</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-produtos-vendedor">
+                        <tr><td colspan="7">A carregar produtos das suas lojas...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR STOCK / PREÇO -->
+    <div id="modal-editar-stock-preco" class="modal-editar-bg" onclick="if(event.target===this) fecharModalEditar()">
+        <div class="modal-editar-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:17px;">✏️ Editar Stock / Preço</h3>
+                <button type="button" onclick="fecharModalEditar()" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+            </div>
+            <p id="edit-prod-titulo" style="font-size:13.5px; font-weight:bold; color:#2563eb; margin:0 0 12px;"></p>
+
+            <form onsubmit="salvarEdicaoStockPreco(event)">
+                <input type="hidden" id="edit-prod-id">
+
+                <label>Novo Preço de Venda (MT) *</label>
+                <input type="number" id="edit-prod-preco" step="0.01" min="0.01" required>
+
+                <label>Preço Original / Antes (Para mostrar desconto, deixe vazio se não houver)</label>
+                <input type="number" id="edit-prod-preco-orig" step="0.01" min="0">
+
+                <label>Quantidade em Stock (Unidades) *</label>
+                <input type="number" id="edit-prod-estoque" min="0" required>
+
+                <div style="display:flex; gap:10px; margin-top:16px;">
+                    <button type="button" class="btn-hb" style="flex:1; background:#e2e8f0; color:#0f172a;" onclick="fecharModalEditar()">Cancelar</button>
+                    <button type="submit" class="btn-hb btn-success" style="flex:2;">✔ Guardar Alterações</button>
+                </div>
+            </form>
+            <div id="msg-edit-prod" class="msg-box"></div>
+        </div>
+    </div>
+
+    <div id="hb-footer-placeholder"></div>
+
+    <script src="js/core.js"></script>
+    <script src="js/localizacoes.js"></script>
+    <script>
+        renderizarLayoutUnificado('vendedor');
+        const BASE_API = (typeof API_URL !== 'undefined') ? API_URL : 'http://localhost:3000/api';
+        const usuario = obterUsuarioSessao() || { cliente_id: 1, nome_completo: 'Administrador Hofen' };
+        let listaProdutosVendedor = [];
+
+        document.getElementById('vend-titular-badge').textContent = `👤 Titular: ${usuario.nome_completo}`;
+
+        async function iniciarPainelVendedor() {
+            await inicializarSeletorLocalizacao({
+                idPais: 'loja-pais',
+                idProvincia: 'loja-prov',
+                idCidade: 'loja-cidade',
+                idCaixaPostal: 'loja-cp'
+            });
+
+            try {
+                const [resCatL, resCatP] = await Promise.all([
+                    fetch(`${BASE_API}/categorias-lojas`),
+                    fetch(`${BASE_API}/categorias-produtos`)
+                ]);
+
+                const catsL = await resCatL.json();
+                const catsP = await resCatP.json();
+
+                if (Array.isArray(catsL)) {
+                    document.getElementById('loja-cat').innerHTML = catsL.map(c => `<option value="${c.categoria_id}">${c.nome}</option>`).join('');
+                }
+                if (Array.isArray(catsP)) {
+                    document.getElementById('prod-cat').innerHTML = catsP.map(c => `<option value="${c.categoria_produto_id}">${c.nome}</option>`).join('');
+                }
+            } catch (e) {}
+
+            await carregarMinhasLojas();
+            await carregarMeusProdutos();
+        }
+
+        async function carregarMinhasLojas() {
+            try {
+                const res = await fetch(`${BASE_API}/lojas/proprietario/${usuario.cliente_id}`);
+                const lojas = await res.json();
+                const sel = document.getElementById('prod-loja');
+                if (Array.isArray(lojas) && lojas.length > 0) {
+                    sel.innerHTML = lojas.map(l => `<option value="${l.loja_id}">${l.nome}</option>`).join('');
+                } else {
+                    sel.innerHTML = '<option value="">Crie primeiro uma loja ao lado</option>';
+                }
+            } catch (e) {}
+        }
+
+        async function carregarMeusProdutos() {
+            const tbody = document.getElementById('tbody-produtos-vendedor');
+            try {
+                const res = await fetch(`${BASE_API}/vendedor/${usuario.cliente_id}/produtos`);
+                listaProdutosVendedor = await res.json();
+                renderizarTabelaProdutos(listaProdutosVendedor);
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="7" style="color:#dc2626;">Erro ao carregar produtos.</td></tr>';
+            }
+        }
+
+        function renderizarTabelaProdutos(lista) {
+            const tbody = document.getElementById('tbody-produtos-vendedor');
+            if (!Array.isArray(lista) || lista.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7">Nenhum produto encontrado nas suas lojas.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = lista.map(p => `
+                <tr>
+                    <td style="font-family:monospace; font-size:11.5px;">${p.sku}</td>
+                    <td><strong>${p.nome}</strong></td>
+                    <td>${p.nome_loja}</td>
+                    <td style="color:#059669; font-weight:bold;">
+                        ${Number(p.preco).toLocaleString('pt-MZ', {minimumFractionDigits:2})} MT
+                        ${p.preco_original ? `<br><small style="color:#94a3b8; text-decoration:line-through;">${Number(p.preco_original).toLocaleString('pt-MZ', {minimumFractionDigits:2})} MT</small>` : ''}
+                    </td>
+                    <td><strong>${p.estoque}</strong> un.</td>
+                    <td>
+                        ${Number(p.estoque) > 0 
+                            ? '<span style="background:#dcfce7; color:#166534; padding:3px 8px; border-radius:10px; font-size:11px; font-weight:bold;">Ativo</span>' 
+                            : '<span style="background:#fee2e2; color:#991b1b; padding:3px 8px; border-radius:10px; font-size:11px; font-weight:bold;">Esgotado</span>'}
+                    </td>
+                    <td>
+                        <button type="button" class="btn-hb btn-primary" style="padding:6px 10px; font-size:12px;" onclick="abrirModalEditar(${p.produto_id})">
+                            ✏️ Editar Stock/Preço
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filtrarTabelaProdutos() {
+            const q = document.getElementById('busca-prod-vend').value.toLowerCase().trim();
+            if (!q) return renderizarTabelaProdutos(listaProdutosVendedor);
+            const filtrados = listaProdutosVendedor.filter(p =>
+                p.nome.toLowerCase().includes(q) ||
+                p.nome_loja.toLowerCase().includes(q) ||
+                (p.sku || '').toLowerCase().includes(q)
+            );
+            renderizarTabelaProdutos(filtrados);
+        }
+
+        function abrirModalEditar(produtoId) {
+            const prod = listaProdutosVendedor.find(p => p.produto_id === produtoId);
+            if (!prod) return;
+
+            document.getElementById('edit-prod-id').value = prod.produto_id;
+            document.getElementById('edit-prod-titulo').textContent = `${prod.nome} (${prod.nome_loja})`;
+            document.getElementById('edit-prod-preco').value = prod.preco;
+            document.getElementById('edit-prod-preco-orig').value = prod.preco_original || '';
+            document.getElementById('edit-prod-estoque').value = prod.estoque;
+            document.getElementById('msg-edit-prod').className = 'msg-box';
+            document.getElementById('modal-editar-stock-preco').classList.add('aberto');
+        }
+
+        function fecharModalEditar() {
+            document.getElementById('modal-editar-stock-preco').classList.remove('aberto');
+        }
+
+        async function salvarEdicaoStockPreco(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-prod-id').value;
+            const msg = document.getElementById('msg-edit-prod');
+
+            try {
+                const res = await fetch(`${BASE_API}/produtos/${id}/stock-preco`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        preco: document.getElementById('edit-prod-preco').value,
+                        preco_original: document.getElementById('edit-prod-preco-orig').value || null,
+                        estoque: document.getElementById('edit-prod-estoque').value
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ ' + dados.mensagem;
+                await carregarMeusProdutos();
+                setTimeout(fecharModalEditar, 900);
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        async function cadastrarLoja(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg-loja');
+            try {
+                const res = await fetch(`${BASE_API}/lojas`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nome: document.getElementById('loja-nome').value,
+                        categoria_id: document.getElementById('loja-cat').value,
+                        nuit: document.getElementById('loja-nuit').value,
+                        provincia_id: document.getElementById('loja-prov').value,
+                        cidade_nome: document.getElementById('loja-cidade').value,
+                        codigo_postal: document.getElementById('loja-cp').value,
+                        bairro_nome: document.getElementById('loja-bairro').value,
+                        taxa_entrega_base: document.getElementById('loja-taxa').value,
+                        email: document.getElementById('loja-email').value,
+                        telefone: document.getElementById('loja-tel').value,
+                        descricao: document.getElementById('loja-desc').value,
+                        proprietario_id: usuario.cliente_id
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ ' + dados.mensagem;
+                e.target.reset();
+                await carregarMinhasLojas();
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        async function publicarProduto(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg-prod');
+            try {
+                const res = await fetch(`${BASE_API}/produtos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        loja_id: document.getElementById('prod-loja').value,
+                        nome: document.getElementById('prod-nome').value,
+                        categoria_produto_id: document.getElementById('prod-cat').value,
+                        marca: document.getElementById('prod-marca').value,
+                        sku: document.getElementById('prod-sku').value,
+                        preco: document.getElementById('prod-preco').value,
+                        preco_original: document.getElementById('prod-preco-orig').value || null,
+                        estoque: document.getElementById('prod-estoque').value,
+                        imagem_principal: document.getElementById('prod-img').value,
+                        descricao: document.getElementById('prod-desc').value
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ ' + dados.mensagem;
+                e.target.reset();
+                await carregarMeusProdutos();
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        iniciarPainelVendedor();
+    </script>
+</body>
+</html>

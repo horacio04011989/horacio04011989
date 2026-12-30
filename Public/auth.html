@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hofen Business — Acesso & Conta Única</title>
+    <link rel="stylesheet" href="css/quantum.css">
+    <link rel="stylesheet" href="Style.css">
+    <style>
+        .auth-wrap { max-width: 760px; margin: 26px auto; padding: 0 16px; }
+        .auth-tabs { display: flex; gap: 10px; margin-bottom: 18px; }
+        .auth-tabs button { flex: 1; padding: 12px; font-size: 14px; }
+        .grid-form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 640px) { .grid-form-2 { grid-template-columns: 1fr; } }
+
+        .pass-wrapper { position: relative; display: flex; align-items: center; }
+        .pass-wrapper input { padding-right: 42px; }
+        .btn-toggle-pass {
+            position: absolute; right: 8px; background: none; border: none;
+            cursor: pointer; font-size: 16px; color: #475569; padding: 4px 6px;
+        }
+        .alerta-conta-unica {
+            background: #fffbeb; border: 1.5px solid #f59e0b; color: #78350f;
+            padding: 16px; border-radius: 10px; margin-top: 14px;
+            font-size: 13.5px; line-height: 1.65;
+        }
+        .alerta-conta-unica a {
+            color: #1d4ed8; font-weight: 800; text-decoration: underline; cursor: pointer;
+        }
+        .box-seguranca-aviso {
+            background: #f8fafc; border-left: 4px solid #2563eb; padding: 12px;
+            border-radius: 8px; font-size: 12.5px; color: #334155;
+            margin-bottom: 14px; line-height: 1.55;
+        }
+        .canais-otp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+        @media (max-width: 580px) { .canais-otp-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div id="hb-header-placeholder"></div>
+
+    <div class="auth-wrap">
+        <div id="painel-sessao-ativa" class="hb-card" style="display:none; border-left:4px solid #10b981;">
+            <h2 style="margin-top:0;">👤 Sessão Ativa</h2>
+            <p id="info-usuario-logado" style="font-size:14px; color:#334155;"></p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <a href="index.html" class="btn-hb btn-primary">Ir para Início</a>
+                <a href="definicoes.html" class="btn-hb btn-quantum">Meu Perfil & Foto</a>
+                <a href="vendedor.html" class="btn-hb btn-success">Painel do Vendedor</a>
+                <button type="button" class="btn-hb btn-danger" onclick="terminarSessao()">Sair da Conta</button>
+            </div>
+        </div>
+
+        <div class="auth-tabs">
+            <button type="button" id="tab-btn-login" class="btn-hb btn-primary" onclick="alternarAbaAuth('login')">🔐 Entrar na Conta</button>
+            <button type="button" id="tab-btn-registo" class="btn-hb" style="background:#e2e8f0; color:#0f172a;" onclick="alternarAbaAuth('registo')">📝 Criar Conta Única</button>
+        </div>
+
+        <!-- ABA 1: LOGIN -->
+        <div id="box-login" class="hb-card">
+            <h2>🔐 Acesso Exclusivo com as Suas Credenciais</h2>
+            <div class="box-seguranca-aviso">
+                Quem já tem conta na <strong>Hofen Business</strong> deve entrar exclusivamente com as suas credenciais pessoais e intransmissíveis.
+            </div>
+            <form onsubmit="executarLogin(event)">
+                <label>E-mail Principal Registado *</label>
+                <input type="email" id="login-email" placeholder="seuemail@exemplo.com" required>
+
+                <label>Senha de Acesso *</label>
+                <div class="pass-wrapper">
+                    <input type="password" id="login-senha" placeholder="Introduza a sua senha" required>
+                    <button type="button" class="btn-toggle-pass" onclick="alternarVisibilidadeSenha('login-senha', this)" title="Ver ou ocultar senha">👁️</button>
+                </div>
+
+                <div style="text-align:right; margin:8px 0 14px;">
+                    <a href="#" onclick="abrirRecuperacaoSenha(event)" style="font-size:13px; color:#2563eb; font-weight:bold;">Esqueceu a sua senha? Clique Aqui</a>
+                </div>
+
+                <button type="submit" class="btn-hb btn-quantum" style="width:100%; padding:12px;">Entrar na Minha Conta</button>
+            </form>
+            <div id="msg-login" class="msg-box"></div>
+        </div>
+
+        <!-- ABA 2: REGISTO ÚNICO -->
+        <div id="box-registo" class="hb-card" style="display:none;">
+            <h2>📝 Registo Único de Titular</h2>
+            <div class="box-seguranca-aviso">
+                <strong>Segurança & Titularidade:</strong> Cada cliente ou empresa tem direito a apenas <strong>um único registo</strong>. Memorize ou guarde a sua senha e a sua pergunta de segurança.
+            </div>
+            <form onsubmit="executarRegisto(event)">
+                <div class="grid-form-2">
+                    <div>
+                        <label>Nome Completo (Titular) *</label>
+                        <input type="text" id="reg-nome" placeholder="Nome e Apelido" required>
+                    </div>
+                    <div>
+                        <label>E-mail Principal *</label>
+                        <input type="email" id="reg-email" placeholder="exemplo@dominio.co.mz" required>
+                    </div>
+                </div>
+
+                <div class="grid-form-2">
+                    <div>
+                        <label>Data de Nascimento *</label>
+                        <input type="date" id="reg-nasc" value="1995-01-01" required>
+                    </div>
+                    <div>
+                        <label>Género *</label>
+                        <select id="reg-genero">
+                            <option value="Masculino">Masculino</option>
+                            <option value="Feminino">Feminino</option>
+                            <option value="Prefiro não informar">Prefiro não informar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid-form-2">
+                    <div>
+                        <label>Tipo de Documento *</label>
+                        <select id="reg-tipo-doc">
+                            <option value="BI">Bilhete de Identidade (BI)</option>
+                            <option value="Passaporte">Passaporte</option>
+                            <option value="DIRE">DIRE</option>
+                            <option value="Carta de Condução">Carta de Condução</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Número do Documento *</label>
+                        <input type="text" id="reg-doc" placeholder="Ex: 030100123456B" required>
+                    </div>
+                </div>
+
+                <div class="grid-form-2">
+                    <div>
+                        <label>Telefone / SMS Normal / WhatsApp *</label>
+                        <input type="text" id="reg-tel" placeholder="84 / 86 / 87..." required>
+                    </div>
+                    <div>
+                        <label>Perfil na Plataforma *</label>
+                        <select id="reg-cargo">
+                            <option value="Cliente">Cliente / Comprador</option>
+                            <option value="Vendedor">Vendedor / Lojista</option>
+                            <option value="Empresa">Empresa / Prestador de Serviços</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid-form-2">
+                    <div>
+                        <label>País *</label>
+                        <select id="reg-pais" required></select>
+                    </div>
+                    <div>
+                        <label>Província / Estado *</label>
+                        <select id="reg-provincia" required></select>
+                    </div>
+                </div>
+
+                <div class="grid-form-2">
+                    <div>
+                        <label>Cidade / Distrito *</label>
+                        <select id="reg-cidade" required></select>
+                    </div>
+                    <div>
+                        <label>Caixa Postal / Código Postal</label>
+                        <input type="text" id="reg-cp" placeholder="3100">
+                    </div>
+                </div>
+
+                <div class="grid-form-2">
+                    <div>
+                        <label>Bairro *</label>
+                        <input type="text" id="reg-bairro" placeholder="Ex: Bairro Central" required>
+                    </div>
+                    <div>
+                        <label>Criar Senha Pessoal (Mín. 6 caracteres) *</label>
+                        <div class="pass-wrapper">
+                            <input type="password" id="reg-senha" minlength="6" placeholder="Crie uma senha forte" required>
+                            <button type="button" class="btn-toggle-pass" onclick="alternarVisibilidadeSenha('reg-senha', this)" title="Ver ou ocultar senha">👁️</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-form-2">
+                    <div>
+                        <label>Pergunta de Segurança *</label>
+                        <select id="reg-pergunta">
+                            <option value="Qual é a sua cidade natal?">Qual é a sua cidade natal?</option>
+                            <option value="Qual é o nome da sua primeira escola?">Qual é o nome da sua primeira escola?</option>
+                            <option value="Qual é o nome do seu primeiro animal de estimação?">Qual é o nome do seu primeiro animal de estimação?</option>
+                            <option value="Qual é o apelido de infância da sua mãe?">Qual é o apelido de infância da sua mãe?</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Resposta de Segurança (Memorize) *</label>
+                        <input type="text" id="reg-resposta" placeholder="Escreva a sua resposta secreta" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-hb btn-success" style="width:100%; padding:12px; margin-top:16px;">Concluir Cadastro Único</button>
+            </form>
+
+            <div id="alerta-duplicado-box" class="alerta-conta-unica" style="display:none;">
+                <strong>⚠️ Tem uma conta cadastrada connosco!</strong><br>
+                Por favor, somente o cadastro é uma vez. Quem tem conta só pode entrar com as suas credenciais.<br><br>
+                Se esqueceu a sua senha, <a href="#" onclick="abrirRecuperacaoSenha(event)">clique Aqui</a> para criar uma nova senha que não vai esquecer e é intransmissível — nós não nos responsabilizamos pelas consequências posteriores; memorize ou guarde em local seguro. É neste espaço onde vai responder à sua <strong>pergunta de segurança</strong> e/ou via <strong>SMS normal ou WhatsApp</strong>, enviando um código de recuperação no e-mail introduzido no campo para login reconhecido, que por sua vez vai introduzir o mesmo código para destravar e ter a chance de criar uma nova senha e repetir a nova senha.
+            </div>
+
+            <div id="msg-registo" class="msg-box"></div>
+        </div>
+
+        <!-- ABA 3: DESTRAVAMENTO & NOVA SENHA -->
+        <div id="box-recuperar" class="hb-card" style="display:none; border:2px solid #2563eb;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h2 style="margin:0; border:none; padding:0;">🔑 Destravar Conta & Criar Nova Senha</h2>
+                <button type="button" class="btn-hb" style="background:#e2e8f0; color:#0f172a; padding:5px 10px;" onclick="alternarAbaAuth('login')">← Voltar ao Login</button>
+            </div>
+
+            <div class="alerta-conta-unica" style="margin-top:0; margin-bottom:14px;">
+                <strong>Termo de Segurança do Titular:</strong> Crie uma nova senha que não vai esquecer e que é <strong>intransmissível</strong> — nós não nos responsabilizamos pelas consequências posteriores; memorize ou guarde em local seguro. Escolha abaixo se deseja destravar pela <strong>Pergunta de Segurança</strong> ou via <strong>Código de Recuperação (E-mail / SMS Normal / WhatsApp)</strong>.
+            </div>
+
+            <div>
+                <label>Introduza o E-mail (do campo de login), Nome Completo ou Documento registado:</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="rec-identificador" placeholder="Ex: seuemail@exemplo.com">
+                    <button type="button" class="btn-hb btn-primary" onclick="reconhecerContaRecuperacao()">Reconhecer Conta</button>
+                </div>
+            </div>
+
+            <div id="rec-opcoes-destravamento" style="display:none; margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0;">
+                <div style="background:#eff6ff; padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:13px; color:#1e3a8a;">
+                    ✅ Conta reconhecida: <strong id="rec-nome-titular"></strong> (<span id="rec-email-titular"></span>)
+                </div>
+
+                <div style="display:flex; gap:8px; margin-bottom:14px;">
+                    <button type="button" id="btn-modo-pergunta" class="btn-hb btn-quantum" style="flex:1;" onclick="selecionarModoDestravamento('pergunta')">❓ Responder Pergunta de Segurança</button>
+                    <button type="button" id="btn-modo-codigo" class="btn-hb" style="flex:1; background:#e2e8f0; color:#0f172a;" onclick="selecionarModoDestravamento('codigo')">📲 Código (E-mail / SMS / WhatsApp)</button>
+                </div>
+
+                <div id="bloco-modo-pergunta">
+                    <div style="background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #cbd5e1; margin-bottom:10px;">
+                        <small style="color:#475569; font-weight:bold; display:block;">PERGUNTA DE SEGURANÇA REGISTADA:</small>
+                        <strong id="rec-pergunta-texto" style="font-size:15px; color:#0f172a;"></strong>
+                    </div>
+                    <label>Introduza a sua Resposta de Segurança *</label>
+                    <input type="text" id="rec-resposta" placeholder="Digite a resposta exata que definiu no cadastro">
+                </div>
+
+                <div id="bloco-modo-codigo" style="display:none;">
+                    <label>Escolha onde deseja receber o Código de Recuperação de 6 dígitos:</label>
+                    <div class="canais-otp-grid">
+                        <button type="button" class="btn-hb btn-primary" onclick="solicitarCodigoOTP('email')">📧 Enviar no E-mail</button>
+                        <button type="button" class="btn-hb btn-success" onclick="solicitarCodigoOTP('whatsapp')">💬 Enviar via WhatsApp</button>
+                        <button type="button" class="btn-hb" style="background:#0f172a; color:white;" onclick="solicitarCodigoOTP('sms')">📱 Enviar SMS Normal</button>
+                    </div>
+                    <div id="aviso-envio-otp" class="msg-box"></div>
+
+                    <label>Introduza o Código de 6 Dígitos recebido para destravar *</label>
+                    <input type="text" id="rec-codigo-otp" maxlength="6" placeholder="Ex: 482910" style="font-size:18px; letter-spacing:4px; font-weight:bold; text-align:center;">
+                </div>
+
+                <form onsubmit="confirmarNovaSenha(event)" style="margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0;">
+                    <label>Criar Nova Senha (Mín. 6 caracteres — Memorize ou guarde) *</label>
+                    <div class="pass-wrapper">
+                        <input type="password" id="rec-nova-senha" minlength="6" placeholder="Digite a nova senha" required>
+                        <button type="button" class="btn-toggle-pass" onclick="alternarVisibilidadeSenha('rec-nova-senha', this)" title="Ver ou ocultar senha">👁️</button>
+                    </div>
+
+                    <label>Repetir a Nova Senha *</label>
+                    <div class="pass-wrapper">
+                        <input type="password" id="rec-confirma-senha" minlength="6" placeholder="Repita exatamente a nova senha" required>
+                        <button type="button" class="btn-toggle-pass" onclick="alternarVisibilidadeSenha('rec-confirma-senha', this)" title="Ver ou ocultar senha">👁️</button>
+                    </div>
+
+                    <button type="submit" class="btn-hb btn-success" style="width:100%; padding:12px; margin-top:14px;">🔓 Destravar e Guardar Nova Senha</button>
+                </form>
+            </div>
+
+            <div id="msg-recuperar" class="msg-box"></div>
+        </div>
+    </div>
+
+    <div id="hb-footer-placeholder"></div>
+
+    <script src="js/core.js"></script>
+    <script src="js/localizacoes.js"></script>
+    <script>
+        renderizarLayoutUnificado('conta');
+        const BASE_API = (typeof API_URL !== 'undefined') ? API_URL : 'http://localhost:3000/api';
+        let emailReconhecidoAuto = '';
+        let modoValidacaoAtual = 'pergunta';
+
+        function alternarVisibilidadeSenha(inputId, btnEl) {
+            const inp = document.getElementById(inputId);
+            if (!inp) return;
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                btnEl.textContent = '🙈';
+            } else {
+                inp.type = 'password';
+                btnEl.textContent = '👁️';
+            }
+        }
+
+        function verificarSessaoAtual() {
+            const u = obterUsuarioSessao();
+            if (u) {
+                document.getElementById('painel-sessao-ativa').style.display = 'block';
+                document.getElementById('info-usuario-logado').innerHTML = `Bem-vindo(a), <strong>${u.nome_completo}</strong> (${u.email_principal || u.email}) — Perfil: <strong>${u.cargo}</strong>.`;
+            }
+        }
+
+        function terminarSessao() {
+            localStorage.removeItem('hofen_usuario');
+            window.location.reload();
+        }
+
+        function alternarAbaAuth(aba) {
+            document.getElementById('box-login').style.display = aba === 'login' ? 'block' : 'none';
+            document.getElementById('box-registo').style.display = aba === 'registo' ? 'block' : 'none';
+            document.getElementById('box-recuperar').style.display = aba === 'recuperar' ? 'block' : 'none';
+            document.getElementById('alerta-duplicado-box').style.display = 'none';
+        }
+
+        function abrirRecuperacaoSenha(e) {
+            if (e) e.preventDefault();
+            alternarAbaAuth('recuperar');
+            const idf = emailReconhecidoAuto || document.getElementById('login-email').value || document.getElementById('reg-email').value;
+            if (idf) {
+                document.getElementById('rec-identificador').value = idf;
+                reconhecerContaRecuperacao();
+            }
+        }
+
+        function selecionarModoDestravamento(modo) {
+            modoValidacaoAtual = modo;
+            document.getElementById('bloco-modo-pergunta').style.display = modo === 'pergunta' ? 'block' : 'none';
+            document.getElementById('bloco-modo-codigo').style.display = modo === 'codigo' ? 'block' : 'none';
+
+            document.getElementById('btn-modo-pergunta').className = modo === 'pergunta' ? 'btn-hb btn-quantum' : 'btn-hb';
+            document.getElementById('btn-modo-pergunta').style.background = modo === 'pergunta' ? '' : '#e2e8f0';
+            document.getElementById('btn-modo-pergunta').style.color = modo === 'pergunta' ? '' : '#0f172a';
+
+            document.getElementById('btn-modo-codigo').className = modo === 'codigo' ? 'btn-hb btn-quantum' : 'btn-hb';
+            document.getElementById('btn-modo-codigo').style.background = modo === 'codigo' ? '' : '#e2e8f0';
+            document.getElementById('btn-modo-codigo').style.color = modo === 'codigo' ? '' : '#0f172a';
+        }
+
+        async function executarLogin(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg-login');
+            try {
+                const res = await fetch(`${BASE_API}/clientes/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email_principal: document.getElementById('login-email').value,
+                        senha: document.getElementById('login-senha').value
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro || 'Credenciais inválidas');
+
+                localStorage.setItem('hofen_usuario', JSON.stringify(dados.usuario));
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ ' + dados.mensagem;
+                setTimeout(() => window.location.href = 'index.html', 900);
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.innerHTML = `❌ ${err.message} — <a href="#" onclick="abrirRecuperacaoSenha(event)" style="font-weight:bold; color:#991b1b;">Esqueceu a sua senha? Clique Aqui</a>`;
+            }
+        }
+
+        async function executarRegisto(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg-registo');
+            const alertaDup = document.getElementById('alerta-duplicado-box');
+            alertaDup.style.display = 'none';
+            msg.className = 'msg-box';
+
+            const elPais = document.getElementById('reg-pais');
+            const paisNome = elPais.options[elPais.selectedIndex]?.textContent || 'Moçambique';
+
+            const payload = {
+                nome_completo: document.getElementById('reg-nome').value,
+                data_nascimento: document.getElementById('reg-nasc').value,
+                genero: document.getElementById('reg-genero').value,
+                email_principal: document.getElementById('reg-email').value,
+                tipo_documento: document.getElementById('reg-tipo-doc').value,
+                documento_identificacao: document.getElementById('reg-doc').value,
+                telefone_principal: document.getElementById('reg-tel').value,
+                cargo: document.getElementById('reg-cargo').value,
+                pais: paisNome,
+                provincia_id: document.getElementById('reg-provincia').value,
+                cidade_nome: document.getElementById('reg-cidade').value,
+                codigo_postal: document.getElementById('reg-cp').value,
+                bairro_nome: document.getElementById('reg-bairro').value,
+                senha: document.getElementById('reg-senha').value,
+                pergunta_seguranca: document.getElementById('reg-pergunta').value,
+                resposta_seguranca: document.getElementById('reg-resposta').value
+            };
+
+            try {
+                const res = await fetch(`${BASE_API}/clientes/cadastro`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const dados = await res.json();
+
+                if (res.status === 409 && dados.codigo === 'CONTA_EXISTENTE') {
+                    emailReconhecidoAuto = dados.email_encontrado || payload.email_principal;
+                    alertaDup.style.display = 'block';
+                    alertaDup.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+
+                if (!res.ok) throw new Error(dados.erro || 'Erro ao registar');
+
+                if (dados.usuario) {
+                    localStorage.setItem('hofen_usuario', JSON.stringify(dados.usuario));
+                }
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ ' + dados.mensagem;
+                setTimeout(() => window.location.href = 'index.html', 1200);
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        async function reconhecerContaRecuperacao() {
+            const idf = document.getElementById('rec-identificador').value.trim();
+            const msg = document.getElementById('msg-recuperar');
+            if (!idf) return;
+
+            try {
+                const res = await fetch(`${BASE_API}/clientes/consultar-recuperacao`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ identificador: idf })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                document.getElementById('rec-nome-titular').textContent = dados.nome_completo;
+                document.getElementById('rec-email-titular').textContent = dados.email_principal;
+                document.getElementById('rec-pergunta-texto').textContent = dados.pergunta_seguranca;
+                document.getElementById('rec-opcoes-destravamento').style.display = 'block';
+                msg.className = 'msg-box';
+            } catch (err) {
+                document.getElementById('rec-opcoes-destravamento').style.display = 'none';
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        async function solicitarCodigoOTP(canal) {
+            const idf = document.getElementById('rec-identificador').value.trim();
+            const aviso = document.getElementById('aviso-envio-otp');
+            if (!idf) return;
+
+            try {
+                const res = await fetch(`${BASE_API}/clientes/enviar-codigo-recuperacao`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ identificador: idf, canal })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                aviso.className = 'msg-box ok';
+                aviso.innerHTML = `✅ ${dados.mensagem}<br><small style="color:#0f172a;">🔑 <strong>Código gerado:</strong> <span style="font-size:15px; font-weight:800;">${dados.codigo_simulacao_local}</span></small>`;
+            } catch (err) {
+                aviso.className = 'msg-box erro';
+                aviso.textContent = '❌ ' + err.message;
+            }
+        }
+
+        async function confirmarNovaSenha(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg-recuperar');
+            const nova = document.getElementById('rec-nova-senha').value;
+            const conf = document.getElementById('rec-confirma-senha').value;
+
+            if (nova !== conf) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ As duas senhas não coincidem. Repita exatamente a mesma nova senha.';
+                return;
+            }
+
+            try {
+                const res = await fetch(`${BASE_API}/clientes/redefinir-senha`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        identificador: document.getElementById('rec-identificador').value.trim(),
+                        metodo_validacao: modoValidacaoAtual,
+                        resposta_seguranca: document.getElementById('rec-resposta').value,
+                        codigo_otp: document.getElementById('rec-codigo-otp').value,
+                        nova_senha: nova
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ ' + dados.mensagem;
+                setTimeout(() => alternarAbaAuth('login'), 2400);
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        verificarSessaoAtual();
+        inicializarSeletorLocalizacao({
+            idPais: 'reg-pais',
+            idProvincia: 'reg-provincia',
+            idCidade: 'reg-cidade',
+            idCaixaPostal: 'reg-cp'
+        });
+    </script>
+</body>
+</html>

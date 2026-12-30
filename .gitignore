@@ -1,0 +1,13 @@
+# Dependências Node.js
+node_modules/
+**/node_modules/
+
+# Variáveis de ambiente e senhas do MySQL
+.env
+**/.env
+*.env
+
+# Ficheiros temporários e logs do sistema
+npm-debug.log*
+.DS_Store
+Thumbs.db

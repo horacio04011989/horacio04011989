@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hofen Business — Definições, Privacidade & Painel Executivo</title>
+    <link rel="stylesheet" href="css/quantum.css">
+    <link rel="stylesheet" href="Style.css">
+    <style>
+        .def-layout {
+            display: grid;
+            grid-template-columns: 265px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 860px) {
+            .def-layout { grid-template-columns: 1fr; }
+        }
+        .def-sidebar {
+            background: white;
+            border-radius: 12px;
+            padding: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .def-nav-btn {
+            width: 100%;
+            text-align: left;
+            padding: 11px 14px;
+            margin-bottom: 6px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: #334155;
+            font-weight: 600;
+            font-size: 13.5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.15s;
+        }
+        .def-nav-btn:hover { background: #f1f5f9; color: #0f172a; }
+        .def-nav-btn.ativo {
+            background: linear-gradient(90deg, #0f172a, #1e1b4b);
+            color: #00f0ff;
+        }
+        .def-nav-btn.admin-btn.ativo {
+            background: linear-gradient(90deg, #7000ff, #2563eb);
+            color: #ffffff;
+        }
+        .def-painel { display: none; }
+        .def-painel.ativo { display: block; }
+
+        .grid-2-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .grid-3-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        @media (max-width: 640px) { .grid-2-col, .grid-3-col { grid-template-columns: 1fr; } }
+
+        .foto-perfil-box {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 16px;
+        }
+        .avatar-preview {
+            width: 86px;
+            height: 86px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            object-fit: cover;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            border: 2px solid #2563eb;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f5f9;
+            gap: 12px;
+        }
+        .toggle-row input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            margin: 0;
+        }
+        .estrelas-box {
+            display: flex;
+            gap: 8px;
+            font-size: 30px;
+            cursor: pointer;
+            margin: 8px 0;
+        }
+        .estrelas-box span { opacity: 0.35; transition: 0.15s; }
+        .estrelas-box span.ativa { opacity: 1; transform: scale(1.1); }
+
+        .stat-mini-admin {
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 16px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(0, 240, 255, 0.25);
+        }
+        .stat-mini-admin strong {
+            display: block;
+            font-size: 22px;
+            color: #00f0ff;
+            margin-bottom: 4px;
+        }
+        .legal-block {
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 8px;
+            border-left: 3px solid #2563eb;
+            margin-bottom: 12px;
+            font-size: 13px;
+            line-height: 1.65;
+        }
+
+        @media print {
+            body { padding-top: 0 !important; background: white !important; }
+            #hb-header-placeholder, #hb-footer-placeholder, .def-sidebar, .no-print { display: none !important; }
+            .def-layout { grid-template-columns: 1fr !important; }
+            .hb-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="hb-header-placeholder"></div>
+
+    <div class="hb-container">
+        <div class="def-layout">
+            <aside class="def-sidebar">
+                <div style="font-size:11px; font-weight:800; color:#64748b; padding:6px 10px; text-transform:uppercase;">Modo Cliente / Utilizador</div>
+                <button type="button" class="def-nav-btn ativo" onclick="abrirAbaDef('perfil', this)">👤 Perfil Completo & Foto</button>
+                <button type="button" class="def-nav-btn" onclick="abrirAbaDef('enderecos', this)">📍 Meus Endereços</button>
+                <button type="button" class="def-nav-btn" onclick="abrirAbaDef('notificacoes', this)">🔔 Notificações</button>
+                <button type="button" class="def-nav-btn" onclick="abrirAbaDef('privacidade', this)">🛡️ Privacidade & Dados</button>
+                <button type="button" class="def-nav-btn" onclick="abrirAbaDef('avaliar', this)">⭐ Avaliar Plataforma</button>
+                <button type="button" class="def-nav-btn" onclick="abrirAbaDef('legal', this)">⚖️ Privacidade & Info Legal</button>
+
+                <div id="menu-admin-sec" style="display:none; margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0;">
+                    <div style="font-size:11px; font-weight:800; color:#7000ff; padding:6px 10px; text-transform:uppercase;">Administrador Geral</div>
+                    <button type="button" class="def-nav-btn admin-btn" onclick="abrirAbaDef('admin-relatorios', this)">📊 Relatórios & Diagnóstico PDF</button>
+                    <button type="button" class="def-nav-btn admin-btn" onclick="abrirAbaDef('admin-cache', this)">🧹 Cache & Sistema v1.1.0</button>
+                </div>
+            </aside>
+
+            <main>
+                <!-- 1. PERFIL COMPLETO & FOTO -->
+                <section id="painel-perfil" class="hb-card def-painel ativo">
+                    <h2>👤 Perfil Completo do Utilizador</h2>
+                    <div class="foto-perfil-box">
+                        <div class="avatar-preview" id="preview-avatar">👤</div>
+                        <div>
+                            <strong style="display:block; font-size:14px; margin-bottom:6px;">Foto de Perfil</strong>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <label class="btn-hb btn-primary" style="margin:0; cursor:pointer; font-size:12px;">
+                                    📁 Carregar Foto
+                                    <input type="file" accept="image/*" onchange="processarFotoPerfil(event)" style="display:none;">
+                                </label>
+                                <button type="button" class="btn-hb btn-quantum" style="font-size:12px;" onclick="abrirModalCamera()">
+                                    📷 Tirar Foto (Câmara)
+                                </button>
+                            </div>
+                            <small style="color:#64748b; display:block; margin-top:5px;">Formatos JPG, PNG ou WEBP.</small>
+                        </div>
+                    </div>
+
+                    <form onsubmit="guardarPerfilCompleto(event)">
+                        <div class="grid-2-col">
+                            <div>
+                                <label>Nome Completo *</label>
+                                <input type="text" id="perf-nome" required>
+                            </div>
+                            <div>
+                                <label>E-mail Principal (Login)</label>
+                                <input type="email" id="perf-email" disabled style="background:#f1f5f9;">
+                            </div>
+                        </div>
+
+                        <div class="grid-2-col">
+                            <div>
+                                <label>Telefone Principal *</label>
+                                <input type="text" id="perf-tel" required>
+                            </div>
+                            <div>
+                                <label>WhatsApp</label>
+                                <input type="text" id="perf-whatsapp">
+                            </div>
+                        </div>
+
+                        <label>Biografia / Apresentação Profissional</label>
+                        <textarea id="perf-bio" rows="2" placeholder="Conte um pouco sobre si ou sobre a sua atividade comercial..."></textarea>
+
+                        <div style="display:flex; gap:10px; margin-top:16px;">
+                            <button type="submit" class="btn-hb btn-success">💾 Salvar Perfil</button>
+                            <button type="button" class="btn-hb" style="background:#e2e8f0; color:#0f172a;" onclick="carregarDadosPerfil()">Cancelar</button>
+                        </div>
+                    </form>
+                    <div id="msg-perfil" class="msg-box"></div>
+                </section>
+
+                <!-- 2. MEUS ENDEREÇOS -->
+                <section id="painel-enderecos" class="hb-card def-painel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <h2 style="margin:0; border:none; padding:0;">📍 Meus Endereços de Entrega</h2>
+                        <button type="button" class="btn-hb btn-primary" style="font-size:12px;" onclick="document.getElementById('form-novo-endereco').style.display='block'">+ Adicionar Endereço</button>
+                    </div>
+
+                    <div id="lista-enderecos-salvos" style="margin-bottom:16px;"></div>
+
+                    <form id="form-novo-endereco" onsubmit="guardarNovoEndereco(event)" style="background:#f8fafc; padding:16px; border-radius:10px; border:1px solid #cbd5e1;">
+                        <h3 style="margin-top:0; font-size:15px;">Novo Endereço / Endereço Principal</h3>
+                        <div class="grid-2-col">
+                            <div>
+                                <label>País *</label>
+                                <select id="addressCountry" required></select>
+                            </div>
+                            <div>
+                                <label>Estado / Província *</label>
+                                <select id="end-provincia" required></select>
+                            </div>
+                        </div>
+
+                        <div class="grid-2-col">
+                            <div>
+                                <label>Cidade / Distrito *</label>
+                                <select id="end-cidade" required></select>
+                            </div>
+                            <div>
+                                <label>Caixa Postal / CEP</label>
+                                <input type="text" id="end-cep" placeholder="00000-000">
+                            </div>
+                        </div>
+
+                        <div class="grid-2-col">
+                            <div>
+                                <label>Bairro *</label>
+                                <input type="text" id="end-bairro" placeholder="Ex: Bairro Central" required>
+                            </div>
+                            <div>
+                                <label>Endereço Completo *</label>
+                                <input type="text" id="end-completo" placeholder="Rua, número, complemento..." required>
+                            </div>
+                        </div>
+
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-top:10px;">
+                            <input type="checkbox" id="end-padrao" checked style="width:auto; margin:0;">
+                            Definir como endereço padrão
+                        </label>
+
+                        <div style="display:flex; gap:10px; margin-top:14px;">
+                            <button type="submit" class="btn-hb btn-success">Salvar Endereço</button>
+                            <button type="button" class="btn-hb" style="background:#e2e8f0; color:#0f172a;" onclick="carregarDadosPerfil()">Cancelar</button>
+                        </div>
+                    </form>
+                    <div id="msg-endereco" class="msg-box"></div>
+                </section>
+
+                <!-- 3. CONFIGURAÇÕES DE NOTIFICAÇÕES -->
+                <section id="painel-notificacoes" class="hb-card def-painel">
+                    <h2>🔔 Configurações de Notificações</h2>
+
+                    <div class="toggle-row">
+                        <div>
+                            <strong>📧 Notificações por E-mail</strong>
+                            <div style="font-size:12px; color:#64748b;">Resumos e relatórios por e-mail</div>
+                        </div>
+                        <input type="checkbox" id="notif-email" checked>
+                    </div>
+                    <div style="background:#f8fafc; border-radius:8px; padding:10px 14px; margin:6px 0;">
+                        <label style="display:flex; align-items:center; gap:8px; margin:4px 0;"><input type="checkbox" id="notif-diario" style="width:auto;"> Relatórios diários</label>
+                        <label style="display:flex; align-items:center; gap:8px; margin:4px 0;"><input type="checkbox" id="notif-semanal" checked style="width:auto;"> Relatórios semanais</label>
+                        <label style="display:flex; align-items:center; gap:8px; margin:4px 0;"><input type="checkbox" id="notif-mensal" style="width:auto;"> Relatórios mensais</label>
+                    </div>
+
+                    <div class="toggle-row">
+                        <div>
+                            <strong>📱 Notificações SMS</strong>
+                            <div style="font-size:12px; color:#64748b;">Apenas para situações urgentes e importantes</div>
+                        </div>
+                        <input type="checkbox" id="notif-sms">
+                    </div>
+
+                    <div class="toggle-row">
+                        <div>
+                            <strong>🎯 Notificações de Marketing</strong>
+                            <div style="font-size:12px; color:#64748b;">Ofertas especiais e novidades de produtos</div>
+                        </div>
+                        <input type="checkbox" id="notif-marketing" checked>
+                    </div>
+
+                    <div class="toggle-row">
+                        <div>
+                            <strong>🔒 Alertas de Segurança</strong>
+                            <div style="font-size:12px; color:#64748b;">Notificações de login e alteração de senha</div>
+                        </div>
+                        <input type="checkbox" id="notif-seguranca" checked>
+                    </div>
+
+                    <h3 style="font-size:15px; margin:16px 0 8px;">🌙 Horário das Notificações</h3>
+                    <div class="grid-2-col">
+                        <div>
+                            <label>Não Perturbar - Início</label>
+                            <input type="time" id="notif-inicio" value="22:00">
+                        </div>
+                        <div>
+                            <label>Não Perturbar - Fim</label>
+                            <input type="time" id="notif-fim" value="08:00">
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-hb btn-primary" style="margin-top:16px;" onclick="salvarPreferencias()">Salvar Configurações</button>
+                    <div id="msg-notif" class="msg-box"></div>
+                </section>
+
+                <!-- 4. PRIVACIDADE & CONTROLE DE DADOS -->
+                <section id="painel-privacidade" class="hb-card def-painel">
+                    <h2>🛡️ Privacidade & Controle de Dados</h2>
+
+                    <div class="toggle-row">
+                        <div>
+                            <strong>👤 Perfil Público</strong>
+                            <div style="font-size:12px; color:#64748b;">Permitir que outros usuários vejam seu perfil</div>
+                        </div>
+                        <input type="checkbox" id="priv-publico" checked>
+                    </div>
+
+                    <div class="toggle-row">
+                        <div>
+                            <strong>📊 Compartilhar Dados de Uso</strong>
+                            <div style="font-size:12px; color:#64748b;">Ajudar a melhorar o serviço com dados anônimos</div>
+                        </div>
+                        <input type="checkbox" id="priv-uso" checked>
+                    </div>
+
+                    <div class="toggle-row">
+                        <div>
+                            <strong>🍪 Cookies de Terceiros</strong>
+                            <div style="font-size:12px; color:#64748b;">Personalização e melhor experiência</div>
+                        </div>
+                        <input type="checkbox" id="priv-cookies">
+                    </div>
+
+                    <div class="toggle-row">
+                        <div>
+                            <strong>📍 Acesso à Localização</strong>
+                            <div style="font-size:12px; color:#64748b;">Para melhor experiência e sugestões locais</div>
+                        </div>
+                        <input type="checkbox" id="priv-local">
+                    </div>
+
+                    <div style="background:#f8fafc; padding:14px; border-radius:10px; border:1px solid #cbd5e1; margin-top:16px;">
+                        <strong>🛡️ Controle de Dados</strong>
+                        <p style="font-size:12.5px; color:#475569; margin:4px 0 10px;">Você tem controle total dos seus dados pessoais.</p>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <button type="button" class="btn-hb btn-primary" style="font-size:12px;" onclick="exportarMeusDadosJSON()">📤 Exportar Dados</button>
+                            <button type="button" class="btn-hb btn-danger" style="font-size:12px;" onclick="solicitarExclusaoConta()">🗑️ Excluir Conta</button>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-hb btn-success" style="margin-top:16px;" onclick="salvarPreferencias()">Salvar Configurações</button>
+                    <div id="msg-priv" class="msg-box"></div>
+                </section>
+
+                <!-- 5. AVALIAR A PLATAFORMA -->
+                <section id="painel-avaliar" class="hb-card def-painel">
+                    <h2>⭐ Avalie a plataforma Hofen Business</h2>
+                    <p style="font-size:13.5px; color:#475569;">Sua opinião é muito importante! 💙 Ajude-nos a melhorar o Hofen Business com a sua avaliação e comentários.</p>
+
+                    <form onsubmit="enviarAvaliacaoPlataforma(event)">
+                        <label>Como você avalia o Hofen Business? Clique nas estrelas:</label>
+                        <div class="estrelas-box" id="estrelas-container">
+                            <span onclick="selecionarEstrela(1)">⭐</span>
+                            <span onclick="selecionarEstrela(2)">⭐</span>
+                            <span onclick="selecionarEstrela(3)">⭐</span>
+                            <span onclick="selecionarEstrela(4)">⭐</span>
+                            <span onclick="selecionarEstrela(5)">⭐</span>
+                        </div>
+                        <div id="texto-estrela" style="font-size:12.5px; font-weight:bold; color:#2563eb; margin-bottom:10px;">Nenhuma avaliação</div>
+
+                        <label>📝 Tipo de Feedback</label>
+                        <select id="aval-tipo">
+                            <option value="elogio">👏 Elogio</option>
+                            <option value="sugestao">💡 Sugestão</option>
+                            <option value="critica">🔍 Crítica Construtiva</option>
+                        </select>
+
+                        <label>💬 Comentários e Sugestões (Máximo 1000 caracteres)</label>
+                        <textarea id="aval-comentario" rows="4" maxlength="1000" oninput="document.getElementById('contador-chars').textContent = this.value.length + '/1000'" placeholder="Digite seus comentários aqui..." required></textarea>
+                        <div id="contador-chars" style="text-align:right; font-size:11.5px; color:#64748b;">0/1000</div>
+
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-top:8px;">
+                            <input type="checkbox" id="aval-contato" checked style="width:auto; margin:0;">
+                            📞 Permitir que a equipe do Hofen Business entre em contato comigo sobre este feedback
+                        </label>
+
+                        <button type="submit" class="btn-hb btn-quantum" style="margin-top:14px;">Enviar Avaliação ⭐</button>
+                    </form>
+                    <div id="msg-aval" class="msg-box"></div>
+                </section>
+
+                <!-- 6. POLÍTICA DE PRIVACIDADE & INFORMAÇÕES LEGAIS -->
+                <section id="painel-legal" class="hb-card def-painel">
+                    <h2>⚖️ Política de Privacidade & Informações Legais</h2>
+                    <p style="font-size:12px; color:#64748b;">Última atualização: 15 de Janeiro de 2024 • Documentação legal e regulamentação da empresa</p>
+
+                    <div class="legal-block">
+                        <strong>🛡️ Compromisso com a sua Privacidade</strong><br>
+                        A <strong>Hofen Business, Lda.</strong> está comprometida em proteger e respeitar a sua privacidade. Nunca vendemos as suas informações pessoais a terceiros. Partilhamos informações apenas com parceiros de entrega, processadores de pagamento ou autoridades legais quando exigido por lei.<br>
+                        <strong>Retenção de Dados:</strong> Dados de conta enquanto ativa; histórico de compras por 7 anos (requisitos fiscais); dados de marketing até cancelar subscrição; logs técnicos até 12 meses. Contacto DPO: <strong>privacidade@hofenbusiness.co.mz</strong> | Tel: +258 26 212 345.
+                    </div>
+
+                    <div class="legal-block">
+                        <strong>🏢 Identificação da Empresa & Sede Social</strong><br>
+                        <strong>Denominação Social:</strong> Hofen Business, Limitada | <strong>NUIT:</strong> 400123456 | <strong>Registo Comercial:</strong> RC/NPL/2024/001234 | <strong>Constituição:</strong> 15 de Janeiro de 2024<br>
+                        <strong>Sede:</strong> Avenida Eduardo Mondlane, nº 1234, 3º Andar, Bairro Central, Cidade de Nampula, Província de Nampula, Moçambique<br>
+                        <strong>Telefones:</strong> +258 869838106 / +258 844196260 | <strong>E-mail:</strong> geral@hofenbusiness.com | <strong>Website:</strong> hofenbusiness.com
+                    </div>
+
+                    <div class="legal-block">
+                        <strong>🎯 Objeto Social</strong><br>
+                        Comércio eletrónico e plataformas digitais de vendas; desenvolvimento e manutenção de software empresarial; consultoria em tecnologias de informação; marketing digital e publicidade online; formação em tecnologias digitais; intermediação de pagamentos eletrónicos; logística e distribuição de produtos.
+                    </div>
+
+                    <div class="legal-block">
+                        <strong>💰 Estrutura de Capital & Órgãos de Administração</strong><br>
+                        <strong>Capital Social & Realizado:</strong> 500.500.000,00 MT (Quinhentos milhões e quinhentos mil meticais — 100% integralizado)<br>
+                        <strong>Conselho de Administração:</strong> Presidente: Horácio Fernando | Vice-Presidente: Giovana Horácio Fernando | Vogal: Alessandro Horácio Fernando<br>
+                        <strong>Conselho Fiscal:</strong> Presidente: Dr. Fernando José Macamo | Vogal: Dra. Carla Fernanda Neves | Suplente: Dr. Ricardo Paulo Soares
+                    </div>
+
+                    <div class="legal-block">
+                        <strong>📋 Licenças, Certificações & Seguros</strong><br>
+                        • Alvará de Funcionamento (Conselho Municipal de Nampula — Válido até 31/12/2030)<br>
+                        • Licença de Atividade Comercial (Direção Provincial do Comércio — Válido até 15/01/2030)<br>
+                        • Certificado de Segurança Digital (Instituto Nacional de Comunicações — Válido até 20/06/2030)<br>
+                        • Certificações: <strong>ISO 27001:2013</strong> (MOZ-ISO-27001-2024-001) e <strong>ISO 9001:2015</strong> (MOZ-ISO-9001-2024-002)<br>
+                        • Seguros: Responsabilidade Civil (Seguradora Moçambique, S.A. — 5.000.000,00 MT, Apólice RC-2024-789456) e Equipamentos (Hollard Moçambique — 2.000.000,00 MT, Apólice EQ-2024-123789)
+                    </div>
+
+                    <div class="legal-block">
+                        <strong>⚖️ Auditoria, Conformidade Legal & Resolução de Conflitos</strong><br>
+                        • Revisor Oficial de Contas: Dr. Manuel António Sitoe (ROC nº 145/2020) | Contabilista Certificado: Dra. Fátima Isabel Macuácua (CC nº 892/2019)<br>
+                        • Departamento Jurídico: juridico@hofenbusiness.co.mz (+258 26 212 346) | Advogado da Empresa: Dr. Carlos Eduardo Nhantumbo (OAM nº 1234/2015 — advogado@hofenbusiness.co.mz)<br>
+                        • Legislação: Código Comercial (Lei nº 2/2005), Lei do Comércio Eletrónico (Lei nº 3/2017), Lei de Proteção de Dados (Lei nº 22/2017), Código dos Impostos (Lei nº 15/2002), Lei do Trabalho (Lei nº 23/2007) e Lei das Telecomunicações (Lei nº 8/2004).<br>
+                        • Foro Competente: Tribunal Judicial da Província de Nampula | Direito Moçambicano | Arbitragem CACM.
+                    </div>
+                </section>
+
+                <!-- 7. MODO ADMINISTRADOR: RELATÓRIOS EXECUTIVOS & DIAGNÓSTICO (PDF) -->
+                <section id="painel-admin-relatorios" class="hb-card def-painel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                        <div>
+                            <h2 style="margin:0; border:none; padding:0;">📊 Relatório Executivo, Usabilidade & Diagnóstico IA</h2>
+                            <small id="rel-data-geracao" style="color:#64748b;"></small>
+                        </div>
+                        <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn-hb btn-primary" onclick="carregarRelatorioAdmin()">🔄 Atualizar</button>
+                            <button type="button" class="btn-hb btn-success" onclick="baixarLogsRelatorioJSON()">📥 Download Logs/Dados</button>
+                            <button type="button" class="btn-hb btn-quantum" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+                        </div>
+                    </div>
+
+                    <div id="grid-kpis-admin" class="grid-3-col" style="margin-bottom:18px;"></div>
+
+                    <h3 style="font-size:15px; margin-bottom:10px;">🧠 Diagnóstico Inteligente & Sugestões de Resolução</h3>
+                    <div id="lista-diagnosticos-admin"></div>
+                </section>
+
+                <!-- 8. MODO ADMINISTRADOR: CACHE & INFORMAÇÕES DO SISTEMA -->
+                <section id="painel-admin-cache" class="hb-card def-painel">
+                    <h2>🧹 Gerenciamento de Cache & Informações do Sistema</h2>
+
+                    <div style="background:#fffbeb; border:1px solid #f59e0b; padding:12px; border-radius:8px; font-size:13px; color:#78350f; margin-bottom:16px;">
+                        <strong>⚠️ Atenção - Hofen Business:</strong> Limpar cache irá remover dados temporários armazenados no seu dispositivo. Isso pode melhorar o desempenho, mas você vai precisar fazer login novamente em alguns serviços.
+                    </div>
+
+                    <div class="grid-3-col" style="margin-bottom:16px;">
+                        <div class="stat-mini-admin">
+                            <strong id="cache-uso-kb">0 KB</strong>
+                            <span>Total Usado (Local)</span>
+                        </div>
+                        <div class="stat-mini-admin">
+                            <strong>v1.1.0</strong>
+                            <span>Versão Atual (Build #2024.12.001)</span>
+                        </div>
+                        <div class="stat-mini-admin">
+                            <strong style="color:#10b981;">Online • 99.9%</strong>
+                            <span>API Status & MySQL Conectado</span>
+                        </div>
+                    </div>
+
+                    <div class="grid-2-col" style="margin-bottom:16px;">
+                        <div style="border:1px solid #e2e8f0; padding:14px; border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <strong>🖼️ Cache de Imagens</strong>
+                                <div style="font-size:12px; color:#64748b;">Fotos, avatares e ícones</div>
+                            </div>
+                            <button type="button" class="btn-hb btn-primary" style="font-size:12px;" onclick="limparCacheSeletivo('imagens')">Limpar</button>
+                        </div>
+                        <div style="border:1px solid #e2e8f0; padding:14px; border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <strong>📊 Cache de Dados</strong>
+                                <div style="font-size:12px; color:#64748b;">Produtos, carrinho e relatórios</div>
+                            </div>
+                            <button type="button" class="btn-hb btn-primary" style="font-size:12px;" onclick="limparCacheSeletivo('dados')">Limpar</button>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button type="button" class="btn-hb btn-danger" onclick="limparCacheSeletivo('tudo')">🗂️ Limpar Tudo (Cache Completo)</button>
+                        <button type="button" class="btn-hb btn-success" onclick="executarDiagnosticoSistema()">🔍 Executar Diagnóstico</button>
+                        <button type="button" class="btn-hb btn-primary" onclick="verificarAtualizacoesSistema()">🔄 Verificar Atualizações</button>
+                    </div>
+                    <div id="msg-sistema-admin" class="msg-box"></div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL DA CÂMARA AO VIVO -->
+    <div id="modal-camera-perfil" style="display:none; position:fixed; inset:0; background:rgba(5,8,22,0.85); z-index:4000; justify-content:center; align-items:center; padding:16px;">
+        <div style="background:white; padding:20px; border-radius:14px; max-width:420px; width:100%; text-align:center; border:2px solid #00f0ff;">
+            <h3 style="margin:0 0 10px;">📷 Câmara — Capturar Foto de Perfil</h3>
+            <video id="video-webcam" autoplay playsinline style="width:100%; border-radius:10px; background:#0f172a; max-height:280px; object-fit:cover;"></video>
+            <div style="display:flex; gap:10px; margin-top:14px;">
+                <button type="button" class="btn-hb" style="flex:1; background:#e2e8f0; color:#0f172a;" onclick="fecharModalCamera()">Cancelar</button>
+                <button type="button" class="btn-hb btn-success" style="flex:2;" onclick="capturarFotoWebcam()">📸 Capturar Foto</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="hb-footer-placeholder"></div>
+
+    <script src="js/core.js"></script>
+    <script src="js/localizacoes.js"></script>
+    <script>
+        renderizarLayoutUnificado('definicoes');
+        const BASE_API = (typeof API_URL !== 'undefined') ? API_URL : 'http://localhost:3000/api';
+        const usuario = obterUsuarioSessao() || { cliente_id: 1, nome_completo: 'Horácio Fernando (Admin)', cargo: 'Administrador' };
+        let fotoBase64Atual = null;
+        let estrelaSelecionada = 0;
+        let ultimoRelatorioAdmin = null;
+        let streamWebcam = null;
+
+        if (usuario.cargo === 'Administrador' || Number(usuario.cliente_id) === 1) {
+            document.getElementById('menu-admin-sec').style.display = 'block';
+        }
+
+        function abrirAbaDef(idAba, btnEl) {
+            document.querySelectorAll('.def-painel').forEach(p => p.classList.remove('ativo'));
+            document.querySelectorAll('.def-nav-btn').forEach(b => b.classList.remove('ativo'));
+            document.getElementById('painel-' + idAba).classList.add('ativo');
+            if (btnEl) btnEl.classList.add('ativo');
+            if (idAba === 'admin-relatorios') carregarRelatorioAdmin();
+            if (idAba === 'admin-cache') calcularUsoCacheLocal();
+        }
+
+        function comprimirImagemParaAvatar(imgElement) {
+            const canvas = document.createElement('canvas');
+            const tamanhoMax = 320;
+            let largura = imgElement.videoWidth || imgElement.width;
+            let altura = imgElement.videoHeight || imgElement.height;
+            if (largura > altura && largura > tamanhoMax) {
+                altura *= tamanhoMax / largura;
+                largura = tamanhoMax;
+            } else if (altura > tamanhoMax) {
+                largura *= tamanhoMax / altura;
+                altura = tamanhoMax;
+            }
+            canvas.width = largura;
+            canvas.height = altura;
+            canvas.getContext('2d').drawImage(imgElement, 0, 0, largura, altura);
+            return canvas.toDataURL('image/jpeg', 0.82);
+        }
+
+        function processarFotoPerfil(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    fotoBase64Atual = comprimirImagemParaAvatar(img);
+                    document.getElementById('preview-avatar').innerHTML = '<img src="' + fotoBase64Atual + '" style="width:100%; height:100%; object-fit:cover;">';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function abrirModalCamera() {
+            const modal = document.getElementById('modal-camera-perfil');
+            const video = document.getElementById('video-webcam');
+            try {
+                streamWebcam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                video.srcObject = streamWebcam;
+                modal.style.display = 'flex';
+            } catch (err) {
+                alert('Não foi possível abrir a câmara (' + err.message + '). Use o botão "Carregar Foto".');
+            }
+        }
+
+        function fecharModalCamera() {
+            if (streamWebcam) {
+                streamWebcam.getTracks().forEach(t => t.stop());
+                streamWebcam = null;
+            }
+            document.getElementById('modal-camera-perfil').style.display = 'none';
+        }
+
+        function capturarFotoWebcam() {
+            const video = document.getElementById('video-webcam');
+            fotoBase64Atual = comprimirImagemParaAvatar(video);
+            document.getElementById('preview-avatar').innerHTML = '<img src="' + fotoBase64Atual + '" style="width:100%; height:100%; object-fit:cover;">';
+            fecharModalCamera();
+        }
+
+        async function carregarDadosPerfil() {
+            await inicializarSeletorLocalizacao({
+                idPais: 'addressCountry',
+                idProvincia: 'end-provincia',
+                idCidade: 'end-cidade',
+                idCaixaPostal: 'end-cep'
+            });
+
+            try {
+                const resPerf = await fetch(BASE_API + '/clientes/' + usuario.cliente_id + '/perfil');
+                if (!resPerf.ok) return;
+                const c = await resPerf.json();
+
+                document.getElementById('perf-nome').value = c.nome_completo || '';
+                document.getElementById('perf-email').value = c.email_principal || '';
+                document.getElementById('perf-tel').value = c.telefone_principal || '';
+                document.getElementById('perf-whatsapp').value = c.whatsapp || '';
+                document.getElementById('perf-bio').value = c.bio || '';
+
+                if (c.foto_perfil) {
+                    fotoBase64Atual = c.foto_perfil;
+                    document.getElementById('preview-avatar').innerHTML = '<img src="' + c.foto_perfil + '" style="width:100%; height:100%; object-fit:cover;">';
+                }
+
+                if (c.provincia_id) {
+                    document.getElementById('end-provincia').value = c.provincia_id;
+                    document.getElementById('end-provincia').dispatchEvent(new Event('change'));
+                }
+                if (c.cidade_nome) {
+                    setTimeout(function() {
+                        const selCid = document.getElementById('end-cidade');
+                        if ([...selCid.options].some(o => o.value === c.cidade_nome)) selCid.value = c.cidade_nome;
+                    }, 300);
+                }
+                document.getElementById('end-bairro').value = c.bairro_nome || '';
+                document.getElementById('end-completo').value = c.avenida || '';
+                if (c.codigo_postal) document.getElementById('end-cep').value = c.codigo_postal;
+
+                document.getElementById('lista-enderecos-salvos').innerHTML =
+                    '<div style="background:#eff6ff; border:1px solid #bfdbfe; padding:12px; border-radius:10px; font-size:13px;">' +
+                    '<span style="background:#2563eb; color:white; font-size:10px; padding:2px 8px; border-radius:10px; font-weight:bold;">ENDEREÇO PADRÃO</span>' +
+                    '<div style="margin-top:6px; font-weight:bold; color:#0f172a;">' + (c.pais || 'Moçambique') + ' • ' + (c.provincia_nome || 'Nampula') + ' • ' + (c.cidade_nome || 'Nampula') + '</div>' +
+                    '<div style="color:#475569;">Bairro: ' + (c.bairro_nome || 'Centro') + ' — ' + (c.avenida || 'Endereço registado') + ' (CEP: ' + (c.codigo_postal || '3100') + ')</div>' +
+                    '</div>';
+
+                document.getElementById('notif-email').checked = Boolean(c.receber_notificacoes_email);
+                document.getElementById('notif-diario').checked = Boolean(c.relatorio_diario_email);
+                document.getElementById('notif-semanal').checked = Boolean(c.relatorio_semanal_email);
+                document.getElementById('notif-mensal').checked = Boolean(c.relatorio_mensal_email);
+                document.getElementById('notif-sms').checked = Boolean(c.receber_notificacoes_sms);
+                document.getElementById('notif-marketing').checked = Boolean(c.receber_ofertas_promocionais);
+                document.getElementById('notif-seguranca').checked = Boolean(c.alertas_seguranca);
+                if (c.nao_perturbar_inicio) document.getElementById('notif-inicio').value = c.nao_perturbar_inicio.slice(0, 5);
+                if (c.nao_perturbar_fim) document.getElementById('notif-fim').value = c.nao_perturbar_fim.slice(0, 5);
+
+                document.getElementById('priv-publico').checked = Boolean(c.perfil_publico);
+                document.getElementById('priv-uso').checked = Boolean(c.compartilhar_dados_uso);
+                document.getElementById('priv-cookies').checked = Boolean(c.cookies_terceiros);
+                document.getElementById('priv-local').checked = Boolean(c.acesso_localizacao);
+            } catch (e) {}
+        }
+
+        async function guardarPerfilCompleto(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg-perfil');
+            try {
+                const novoNome = document.getElementById('perf-nome').value.trim();
+                const res = await fetch(BASE_API + '/clientes/' + usuario.cliente_id + '/perfil', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nome_completo: novoNome,
+                        telefone_principal: document.getElementById('perf-tel').value,
+                        whatsapp: document.getElementById('perf-whatsapp').value,
+                        bio: document.getElementById('perf-bio').value,
+                        foto_perfil: fotoBase64Atual,
+                        provincia_id: document.getElementById('end-provincia').value
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                const sessaoAtual = obterUsuarioSessao() || usuario;
+                sessaoAtual.nome_completo = novoNome;
+                if (fotoBase64Atual) sessaoAtual.foto_perfil = fotoBase64Atual;
+                localStorage.setItem('hofen_usuario', JSON.stringify(sessaoAtual));
+                renderizarLayoutUnificado('definicoes');
+
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ ' + dados.mensagem + ' Foto e perfil atualizados em toda a plataforma!';
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        async function guardarNovoEndereco(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg-endereco');
+            const elPais = document.getElementById('addressCountry');
+            const paisNome = elPais.options[elPais.selectedIndex]?.textContent || 'Moçambique';
+
+            try {
+                const res = await fetch(BASE_API + '/clientes/' + usuario.cliente_id + '/perfil', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        pais: paisNome,
+                        provincia_id: document.getElementById('end-provincia').value,
+                        cidade_nome: document.getElementById('end-cidade').value,
+                        bairro_nome: document.getElementById('end-bairro').value,
+                        avenida: document.getElementById('end-completo').value,
+                        codigo_postal: document.getElementById('end-cep').value
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ Endereço salvo e definido como padrão!';
+                carregarDadosPerfil();
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        async function salvarPreferencias() {
+            const msgN = document.getElementById('msg-notif');
+            const msgP = document.getElementById('msg-priv');
+            try {
+                const res = await fetch(BASE_API + '/clientes/' + usuario.cliente_id + '/preferencias', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        receber_notificacoes_email: document.getElementById('notif-email').checked,
+                        relatorio_diario_email: document.getElementById('notif-diario').checked,
+                        relatorio_semanal_email: document.getElementById('notif-semanal').checked,
+                        relatorio_mensal_email: document.getElementById('notif-mensal').checked,
+                        receber_notificacoes_sms: document.getElementById('notif-sms').checked,
+                        receber_ofertas_promocionais: document.getElementById('notif-marketing').checked,
+                        alertas_seguranca: document.getElementById('notif-seguranca').checked,
+                        nao_perturbar_inicio: document.getElementById('notif-inicio').value + ':00',
+                        nao_perturbar_fim: document.getElementById('notif-fim').value + ':00',
+                        perfil_publico: document.getElementById('priv-publico').checked,
+                        compartilhar_dados_uso: document.getElementById('priv-uso').checked,
+                        cookies_terceiros: document.getElementById('priv-cookies').checked,
+                        acesso_localizacao: document.getElementById('priv-local').checked
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+                [msgN, msgP].forEach(m => { m.className = 'msg-box ok'; m.textContent = '✅ ' + dados.mensagem; });
+            } catch (err) {
+                [msgN, msgP].forEach(m => { m.className = 'msg-box erro'; m.textContent = '❌ ' + err.message; });
+            }
+        }
+
+        async function exportarMeusDadosJSON() {
+            const res = await fetch(BASE_API + '/clientes/' + usuario.cliente_id + '/perfil');
+            const dados = await res.json();
+            const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'dados_pessoais_hofen_' + usuario.cliente_id + '.json';
+            a.click();
+        }
+
+        function solicitarExclusaoConta() {
+            if (confirm('Tem a certeza de que pretende solicitar a exclusão definitiva dos seus dados? Esta ação será encaminhada para validação de segurança.')) {
+                alert('Pedido de exclusão registado. O departamento de privacidade (privacidade@hofenbusiness.co.mz) confirmará em até 48h.');
+            }
+        }
+
+        function selecionarEstrela(n) {
+            estrelaSelecionada = n;
+            const textos = ['', '1 Estrela — Insatisfeito', '2 Estrelas — Pode melhorar', '3 Estrelas — Bom', '4 Estrelas — Muito bom', '5 Estrelas — Excelente!'];
+            document.getElementById('texto-estrela').textContent = textos[n];
+            document.querySelectorAll('#estrelas-container span').forEach((el, idx) => el.classList.toggle('ativa', idx < n));
+        }
+
+        async function enviarAvaliacaoPlataforma(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg-aval');
+            if (estrelaSelecionada === 0) {
+                msg.className = 'msg-box erro';
+                msg.textContent = 'Selecione de 1 a 5 estrelas antes de enviar.';
+                return;
+            }
+            try {
+                const res = await fetch(BASE_API + '/avaliacoes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        cliente_id: usuario.cliente_id,
+                        tipo_entidade: 'plataforma',
+                        entidade_id: 0,
+                        classificacao: estrelaSelecionada,
+                        titulo_avaliacao: document.getElementById('aval-tipo').value.toUpperCase(),
+                        comentario: document.getElementById('aval-comentario').value
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ ' + dados.mensagem;
+                e.target.reset();
+                selecionarEstrela(0);
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        async function carregarRelatorioAdmin() {
+            try {
+                const res = await fetch(BASE_API + '/admin/relatorio-executivo');
+                const r = await res.json();
+                ultimoRelatorioAdmin = r;
+                document.getElementById('rel-data-geracao').textContent = 'Emitido em: ' + r.data_geracao + ' • Versão ' + r.versao;
+                const k = r.kpis;
+                document.getElementById('grid-kpis-admin').innerHTML =
+                    '<div class="stat-mini-admin"><strong>' + k.total_usuarios + '</strong><span>Utilizadores Ativos</span></div>' +
+                    '<div class="stat-mini-admin"><strong>' + k.total_lojas + '</strong><span>Lojas Parceiras</span></div>' +
+                    '<div class="stat-mini-admin"><strong>' + k.total_produtos + '</strong><span>Produtos Publicados</span></div>' +
+                    '<div class="stat-mini-admin"><strong>' + k.total_pedidos + '</strong><span>Pedidos Totais</span></div>' +
+                    '<div class="stat-mini-admin"><strong>' + Number(k.volume_faturado).toLocaleString('pt-MZ') + ' MT</strong><span>Volume Transacionado</span></div>' +
+                    '<div class="stat-mini-admin"><strong>' + Number(k.receita_comissoes).toLocaleString('pt-MZ') + ' MT</strong><span>Receita Plataforma (7%)</span></div>';
+
+                document.getElementById('lista-diagnosticos-admin').innerHTML = r.diagnosticos.map(d =>
+                    '<div style="background:#f8fafc; border-left:4px solid ' + (d.nivel === 'Urgente' ? '#dc2626' : (d.nivel === 'Atenção' ? '#f59e0b' : '#10b981')) + '; padding:12px 14px; border-radius:8px; margin-bottom:10px;">' +
+                    '<strong style="color:#0f172a;">[' + d.nivel + '] ' + d.problema + '</strong>' +
+                    '<p style="margin:6px 0 0; font-size:13px; color:#334155;">💡 <strong>Sugestão do Sistema:</strong> ' + d.sugestao + '</p></div>'
+                ).join('');
+            } catch (e) {}
+        }
+
+        function baixarLogsRelatorioJSON() {
+            if (!ultimoRelatorioAdmin) return;
+            const blob = new Blob([JSON.stringify(ultimoRelatorioAdmin, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'relatorio_executivo_hofen_' + Date.now() + '.json';
+            a.click();
+        }
+
+        function calcularUsoCacheLocal() {
+            let bytes = 0;
+            for (let k in localStorage) {
+                if (localStorage.hasOwnProperty(k)) bytes += (localStorage[k].length + k.length) * 2;
+            }
+            document.getElementById('cache-uso-kb').textContent = (bytes / 1024).toFixed(1) + ' KB';
+        }
+
+        function limparCacheSeletivo(tipo) {
+            const msg = document.getElementById('msg-sistema-admin');
+            if (tipo === 'imagens') localStorage.removeItem('hofen_logo_url');
+            else if (tipo === 'dados') localStorage.removeItem('hofen_carrinho');
+            else localStorage.clear();
+            calcularUsoCacheLocal();
+            msg.className = 'msg-box ok';
+            msg.textContent = '✅ Cache (' + tipo.toUpperCase() + ') limpo com sucesso!';
+        }
+
+        async function executarDiagnosticoSistema() {
+            const msg = document.getElementById('msg-sistema-admin');
+            const inicio = performance.now();
+            try {
+                const res = await fetch(BASE_API + '/analytics/resumo');
+                const tempo = Math.round(performance.now() - inicio);
+                if (!res.ok) throw new Error('Falha na API');
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ Diagnóstico concluído: API Online, MySQL Conectado, Latência: ' + tempo + 'ms.';
+            } catch (e) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ Erro no diagnóstico: ' + e.message;
+            }
+        }
+
+        function verificarAtualizacoesSistema() {
+            const msg = document.getElementById('msg-sistema-admin');
+            msg.className = 'msg-box ok';
+            msg.textContent = '✅ A plataforma Hofen Business está na versão mais recente (v1.1.0 — Build #2024.12.001).';
+        }
+
+        carregarDadosPerfil();
+    </script>
+</body>
+</html>

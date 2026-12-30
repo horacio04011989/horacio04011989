@@ -1,0 +1,139 @@
+:root {
+    --hb-bg-dark: #050816;
+    --hb-bg-navy: #0f172a;
+    --hb-indigo: #1e1b4b;
+    --hb-cyan: #00f0ff;
+    --hb-purple: #7000ff;
+    --hb-blue: #2563eb;
+    --hb-green: #059669;
+    --hb-red: #dc2626;
+    --hb-surface: #ffffff;
+    --hb-muted: #64748b;
+    --hb-border: #e2e8f0;
+}
+
+.hb-quantum-banner {
+    background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 55%, #050816 100%);
+    color: #ffffff;
+    border-radius: 16px;
+    padding: 32px 28px;
+    margin-bottom: 24px;
+    border: 1.5px solid rgba(0, 240, 255, 0.35);
+    box-shadow: 0 12px 32px rgba(5, 8, 22, 0.22);
+    position: relative;
+    overflow: hidden;
+}
+
+.hb-quantum-banner h1 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    line-height: 1.25;
+}
+
+.hb-quantum-banner h1 span {
+    color: var(--hb-cyan);
+}
+
+.hb-quantum-banner p {
+    margin: 0 0 18px;
+    color: #cbd5e1;
+    font-size: 14.5px;
+    max-width: 720px;
+}
+
+.hb-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.hb-kpi-box {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+}
+
+.hb-kpi-box strong {
+    display: block;
+    font-size: 22px;
+    color: var(--hb-cyan);
+    margin-bottom: 3px;
+}
+
+.hb-kpi-box span {
+    font-size: 12px;
+    color: #cbd5e1;
+}
+
+.hb-grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+}
+
+.hb-item-card {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid var(--hb-border);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+}
+
+.hb-item-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+    border-color: #93c5fd;
+}
+
+.hb-item-img {
+    width: 100%;
+    height: 175px;
+    background: #f1f5f9;
+    object-fit: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 42px;
+    color: #94a3b8;
+}
+
+.hb-item-body {
+    padding: 15px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.hb-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    margin-bottom: 6px;
+}
+
+.hb-price {
+    font-size: 18px;
+    font-weight: 800;
+    color: #059669;
+    margin: 8px 0;
+}
+
+.hb-price-old {
+    font-size: 12.5px;
+    color: #94a3b8;
+    text-decoration: line-through;
+    margin-left: 6px;
+    font-weight: 500;
+}

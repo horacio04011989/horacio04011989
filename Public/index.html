@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hofen Business — Ecossistema Digital de Comércio, Serviços & Advocacia</title>
+    <link rel="stylesheet" href="css/quantum.css">
+    <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+    <div id="hb-header-placeholder"></div>
+
+    <div class="hb-container">
+        <!-- BANNER PRINCIPAL QUÂNTICO -->
+        <section class="hb-quantum-banner">
+            <span style="background:rgba(0,240,255,0.15); color:#00f0ff; padding:4px 12px; border-radius:20px; font-size:11.5px; font-weight:700;">🇲🇿 PLATAFORMA DIGITAL B2C / B2B • MOÇAMBIQUE</span>
+            <h1 style="margin-top:12px;">Bem-vindo à <span>Hofen Business</span></h1>
+            <p>Compre nas melhores lojas parceiras, contrate técnicos especializados e agende consultas jurídicas com advogados certificados pela OAM — tudo num único ecossistema seguro.</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <a href="vitrine.html" class="btn-hb btn-quantum">🛍️ Explorar Vitrine</a>
+                <a href="lojas.html" class="btn-hb btn-primary">🏪 Lojas Parceiras</a>
+                <a href="servicos.html" class="btn-hb btn-success">🛠️ Serviços Técnicos</a>
+                <a href="advocacia.html" class="btn-hb" style="background:rgba(255,255,255,0.12); color:#ffffff;">⚖️ Advocacia OAM</a>
+            </div>
+
+            <div class="hb-kpi-strip" id="kpi-strip-inicio">
+                <div class="hb-kpi-box"><strong id="kpi-lojas">...</strong><span>Lojas Ativas</span></div>
+                <div class="hb-kpi-box"><strong id="kpi-produtos">...</strong><span>Produtos Disponíveis</span></div>
+                <div class="hb-kpi-box"><strong id="kpi-servicos">...</strong><span>Serviços Profissionais</span></div>
+                <div class="hb-kpi-box"><strong id="kpi-advogados">...</strong><span>Advogados OAM</span></div>
+            </div>
+        </section>
+
+        <!-- RESULTADOS DA BUSCA GLOBAL (APARECE QUANDO PESQUISA NO TOPO) -->
+        <section id="sec-resultados-busca" class="hb-card" style="display:none; border:2px solid #00f0ff;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h2 style="margin:0; border:none; padding:0;">🔍 Resultados da Pesquisa: <span id="termo-pesquisado-titulo" style="color:#2563eb;"></span></h2>
+                <button type="button" class="btn-hb" style="background:#e2e8f0; color:#0f172a; padding:6px 12px;" onclick="limparBuscaInicio()">✕ Limpar Pesquisa</button>
+            </div>
+            <div id="conteudo-resultados-busca"></div>
+        </section>
+
+        <!-- PRODUTOS EM DESTAQUE NA VITRINE -->
+        <section class="hb-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h2 style="margin:0; border:none; padding:0;">🔥 Produtos em Destaque</h2>
+                <a href="vitrine.html" class="btn-hb btn-primary" style="font-size:12px;">Ver Todos na Vitrine →</a>
+            </div>
+            <div class="hb-grid-cards" id="grid-destaques-inicio">
+                <p>A carregar destaques da vitrine...</p>
+            </div>
+        </section>
+
+        <!-- LOJAS PARCEIRAS EM DESTAQUE -->
+        <section class="hb-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h2 style="margin:0; border:none; padding:0;">🏪 Lojas Parceiras Verificadas</h2>
+                <a href="lojas.html" class="btn-hb btn-primary" style="font-size:12px;">Ver Todas as Lojas →</a>
+            </div>
+            <div class="hb-grid-cards" id="grid-lojas-inicio">
+                <p>A carregar lojas parceiras...</p>
+            </div>
+        </section>
+    </div>
+
+    <div id="hb-footer-placeholder"></div>
+
+    <script src="js/core.js"></script>
+    <script>
+        renderizarLayoutUnificado('inicio');
+        const BASE_API = (typeof API_URL !== 'undefined') ? API_URL : 'http://localhost:3000/api';
+
+        async function carregarInicio() {
+            // 1. KPIs em tempo real
+            try {
+                const resKpi = await fetch(`${BASE_API}/analytics/resumo`);
+                const k = await resKpi.json();
+                document.getElementById('kpi-lojas').textContent = k.total_lojas ?? 0;
+                document.getElementById('kpi-produtos').textContent = k.total_produtos ?? 0;
+                document.getElementById('kpi-servicos').textContent = k.total_servicos ?? 0;
+                document.getElementById('kpi-advogados').textContent = k.total_advogados ?? 0;
+            } catch (e) {}
+
+            // 2. Verificar se veio pesquisa ?q= do cabeçalho
+            const params = new URLSearchParams(window.location.search);
+            const q = params.get('q');
+            if (q) {
+                document.getElementById('hb-global-search').value = q;
+                await executarPesquisaNaHome(q);
+            }
+
+            // 3. Carregar Produtos em Destaque
+            try {
+                const resProd = await fetch(`${BASE_API}/produtos`);
+                const prods = await resProd.json();
+                const gridP = document.getElementById('grid-destaques-inicio');
+                if (!Array.isArray(prods) || prods.length === 0) {
+                    gridP.innerHTML = '<p>Nenhum produto publicado ainda.</p>';
+                } else {
+                    gridP.innerHTML = prods.slice(0, 8).map(p => `
+                        <div class="hb-item-card">
+                            ${p.imagem_principal ? `<img src="${p.imagem_principal}" alt="${p.nome}" class="hb-item-img">` : `<div class="hb-item-img">📦</div>`}
+                            <div class="hb-item-body">
+                                <div>
+                                    <span class="hb-tag">${p.categoria_nome || 'Produto'} • ${p.nome_loja}</span>
+                                    <h3 style="margin:4px 0; font-size:15px;">${p.nome}</h3>
+                                    <p style="font-size:12.5px; color:#64748b; margin:4px 0;">${(p.descricao || '').slice(0, 75)}</p>
+                                </div>
+                                <div>
+                                    <div class="hb-price">
+                                        ${Number(p.preco).toLocaleString('pt-MZ', {minimumFractionDigits:2})} MT
+                                        ${p.preco_original ? `<span class="hb-price-old">${Number(p.preco_original).toLocaleString('pt-MZ')} MT</span>` : ''}
+                                    </div>
+                                    <button type="button" class="btn-hb btn-quantum" style="width:100%;" onclick='adicionarAoCarrinhoInicio(${JSON.stringify({produto_id: p.produto_id, loja_id: p.loja_id, nome: p.nome, preco: p.preco, taxa_entrega_base: p.taxa_entrega_base})})'>
+                                        🛒 Adicionar ao Carrinho
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {}
+
+            // 4. Carregar Lojas Parceiras
+            try {
+                const resLojas = await fetch(`${BASE_API}/lojas`);
+                const lojas = await resLojas.json();
+                const gridL = document.getElementById('grid-lojas-inicio');
+                if (!Array.isArray(lojas) || lojas.length === 0) {
+                    gridL.innerHTML = '<p>Nenhuma loja registada ainda.</p>';
+                } else {
+                    gridL.innerHTML = lojas.slice(0, 4).map(l => `
+                        <div class="hb-item-card">
+                            <div class="hb-item-img" style="height:120px; background:linear-gradient(135deg,#0f172a,#1e1b4b); color:#00f0ff;">🏪</div>
+                            <div class="hb-item-body">
+                                <div>
+                                    <span class="hb-tag">${l.categoria_nome || 'Loja'} • ${l.cidade_nome || 'Nampula'}</span>
+                                    <h3 style="margin:4px 0; font-size:16px;">${l.nome}</h3>
+                                    <p style="font-size:12.5px; color:#475569;">${(l.descricao || 'Loja parceira verificada Hofen Business.').slice(0, 85)}</p>
+                                </div>
+                                <a href="lojas.html?loja=${l.loja_id}" class="btn-hb btn-primary" style="width:100%; margin-top:10px;">Visitar Loja</a>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {}
+        }
+
+        function adicionarAoCarrinhoInicio(item) {
+            const carrinho = obterCarrinho();
+            const idx = carrinho.findIndex(x => x.produto_id === item.produto_id);
+            if (idx >= 0) carrinho[idx].quantidade += 1;
+            else carrinho.push({ ...item, quantidade: 1 });
+            salvarCarrinho(carrinho);
+            alert(`✅ "${item.nome}" adicionado ao carrinho!`);
+        }
+
+        async function executarPesquisaNaHome(termo) {
+            const sec = document.getElementById('sec-resultados-busca');
+            const cont = document.getElementById('conteudo-resultados-busca');
+            document.getElementById('termo-pesquisado-titulo').textContent = `"${termo}"`;
+            sec.style.display = 'block';
+
+            try {
+                const res = await fetch(`${BASE_API}/busca-global?q=${encodeURIComponent(termo)}`);
+                const d = await res.json();
+                let html = '';
+
+                if (d.produtos?.length) {
+                    html += `<h4 style="margin:10px 0;">🛍️ Produtos (${d.produtos.length})</h4><div class="hb-grid-cards">` +
+                        d.produtos.map(p => `<div class="hb-item-card"><div class="hb-item-body"><strong>${p.nome}</strong><div class="hb-price">${Number(p.preco).toLocaleString('pt-MZ')} MT</div><a href="vitrine.html" class="btn-hb btn-primary" style="font-size:12px;">Ver na Vitrine</a></div></div>`).join('') + `</div>`;
+                }
+                if (d.lojas?.length) {
+                    html += `<h4 style="margin:14px 0 8px;">🏪 Lojas (${d.lojas.length})</h4><div class="hb-grid-cards">` +
+                        d.lojas.map(l => `<div class="hb-item-card"><div class="hb-item-body"><strong>${l.nome}</strong><small>${l.cidade_nome || ''}</small><a href="lojas.html?loja=${l.loja_id}" class="btn-hb btn-primary" style="font-size:12px; margin-top:8px;">Abrir Loja</a></div></div>`).join('') + `</div>`;
+                }
+                if (!html) html = '<p style="color:#64748b;">Nenhum resultado encontrado para esta pesquisa.</p>';
+                cont.innerHTML = html;
+            } catch (e) {}
+        }
+
+        function limparBuscaInicio() {
+            window.history.replaceState({}, '', 'index.html');
+            document.getElementById('sec-resultados-busca').style.display = 'none';
+        }
+
+        carregarInicio();
+    </script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hofen Business — Serviços Técnicos & Profissionais</title>
+    <link rel="stylesheet" href="css/quantum.css">
+    <link rel="stylesheet" href="Style.css">
+    <style>
+        .srv-layout { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; }
+        @media (max-width: 960px) { .srv-layout { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div id="hb-header-placeholder"></div>
+
+    <div class="hb-container">
+        <div class="srv-layout">
+            <!-- LISTA DE SERVIÇOS -->
+            <div>
+                <div class="hb-card" style="padding:18px;">
+                    <h2 style="margin:0; border:none; padding:0;">🛠️ Serviços Técnicos & Especializados</h2>
+                    <p style="margin:6px 0 0; font-size:13px; color:#64748b;">Contrate técnicos verificados em TI, manutenção, eletricidade, construção, design e logística.</p>
+                </div>
+
+                <div class="hb-grid-cards" id="grid-servicos">
+                    <p>A carregar serviços disponíveis...</p>
+                </div>
+            </div>
+
+            <!-- FORMULÁRIO DE AGENDAMENTO -->
+            <aside class="hb-card" style="position:sticky; top:92px;">
+                <h2>📅 Agendar Serviço</h2>
+                <form onsubmit="agendarServico(event)">
+                    <label>Serviço Selecionado *</label>
+                    <select id="ag-servico" onchange="atualizarPrecoServico()" required></select>
+
+                    <label>Data e Hora Pretendida *</label>
+                    <input type="datetime-local" id="ag-data" required>
+
+                    <label>Endereço / Local do Atendimento *</label>
+                    <input type="text" id="ag-endereco" placeholder="Ex: Nampula, Bairro Central..." required>
+
+                    <label>Descrição da Necessidade / Problema *</label>
+                    <textarea id="ag-desc" rows="3" placeholder="Descreva o serviço que precisa..." required></textarea>
+
+                    <label>Valor Estimado (MT)</label>
+                    <input type="number" id="ag-valor" readonly style="background:#f1f5f9; font-weight:bold;">
+
+                    <label>Método de Pagamento *</label>
+                    <select id="ag-metodo">
+                        <option value="M-Pesa">📱 M-Pesa</option>
+                        <option value="E-Mola">📱 E-Mola</option>
+                        <option value="Millennium BIM">🏦 Millennium BIM</option>
+                        <option value="BCI">🏦 BCI</option>
+                    </select>
+
+                    <label>ID / Referência do Pagamento *</label>
+                    <input type="text" id="ag-ref" placeholder="Ex: MP261230.9981" required>
+
+                    <button type="submit" class="btn-hb btn-success" style="width:100%; margin-top:14px;">Confirmar Agendamento</button>
+                </form>
+                <div id="msg-agendamento" class="msg-box"></div>
+            </aside>
+        </div>
+    </div>
+
+    <div id="hb-footer-placeholder"></div>
+
+    <script src="js/core.js"></script>
+    <script>
+        renderizarLayoutUnificado('servicos');
+        const BASE_API = (typeof API_URL !== 'undefined') ? API_URL : 'http://localhost:3000/api';
+        const usuario = obterUsuarioSessao() || { cliente_id: 1 };
+        let listaServicos = [];
+
+        async function carregarServicos() {
+            try {
+                const res = await fetch(`${BASE_API}/servicos`);
+                listaServicos = await res.json();
+                const grid = document.getElementById('grid-servicos');
+                const sel = document.getElementById('ag-servico');
+
+                if (!Array.isArray(listaServicos) || listaServicos.length === 0) {
+                    grid.innerHTML = '<div class="hb-card" style="grid-column:1/-1;">Nenhum serviço registado ainda.</div>';
+                    return;
+                }
+
+                sel.innerHTML = listaServicos.map(s => {
+                    const preco = Number(s.preco_fixo || s.preco_hora || 500);
+                    return `<option value="${s.servico_id}" data-preco="${preco}">${s.titulo} (${preco.toLocaleString('pt-MZ')} MT)</option>`;
+                }).join('');
+                atualizarPrecoServico();
+
+                grid.innerHTML = listaServicos.map(s => {
+                    const preco = Number(s.preco_fixo || s.preco_hora || 500);
+                    const unidade = s.preco_fixo ? 'Serviço completo' : 'Por hora';
+                    return `
+                        <div class="hb-item-card">
+                            <div class="hb-item-img" style="height:115px; background:linear-gradient(135deg,#0f172a,#065f46); color:#34d399;">🛠️</div>
+                            <div class="hb-item-body">
+                                <div>
+                                    <span class="hb-tag">${s.categoria_nome || 'Serviço'} • Prof. ${s.prestador_nome}</span>
+                                    <h3 style="margin:4px 0; font-size:15.5px;">${s.titulo}</h3>
+                                    <p style="font-size:12.5px; color:#475569;">${s.descricao || ''}</p>
+                                </div>
+                                <div>
+                                    <div class="hb-price">${preco.toLocaleString('pt-MZ', {minimumFractionDigits:2})} MT <small style="font-size:11px; color:#64748b; font-weight:normal;">(${unidade})</small></div>
+                                    <button type="button" class="btn-hb btn-primary" style="width:100%;" onclick="selecionarServicoParaAgendar(${s.servico_id})">
+                                        📅 Selecionar e Agendar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {}
+        }
+
+        function atualizarPrecoServico() {
+            const sel = document.getElementById('ag-servico');
+            const opt = sel.options[sel.selectedIndex];
+            document.getElementById('ag-valor').value = opt ? opt.getAttribute('data-preco') : 0;
+        }
+
+        function selecionarServicoParaAgendar(id) {
+            document.getElementById('ag-servico').value = id;
+            atualizarPrecoServico();
+            document.getElementById('ag-data').focus();
+        }
+
+        async function agendarServico(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg-agendamento');
+            try {
+                const res = await fetch(`${BASE_API}/agendamentos-servicos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        servico_id: document.getElementById('ag-servico').value,
+                        cliente_id: usuario.cliente_id,
+                        data_agendada: document.getElementById('ag-data').value,
+                        endereco_servico: document.getElementById('ag-endereco').value,
+                        descricao_problema: document.getElementById('ag-desc').value,
+                        valor_acordado: document.getElementById('ag-valor').value,
+                        metodo_pagamento: document.getElementById('ag-metodo').value,
+                        referencia_pagamento: document.getElementById('ag-ref').value
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ ' + dados.mensagem;
+                e.target.reset();
+                atualizarPrecoServico();
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        carregarServicos();
+    </script>
+</body>
+</html>

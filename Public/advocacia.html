@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hofen Business — Advocacia & Consultoria Jurídica OAM</title>
+    <link rel="stylesheet" href="css/quantum.css">
+    <link rel="stylesheet" href="Style.css">
+    <style>
+        .adv-layout { display: grid; grid-template-columns: 1fr 390px; gap: 20px; align-items: start; }
+        @media (max-width: 960px) { .adv-layout { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div id="hb-header-placeholder"></div>
+
+    <div class="hb-container">
+        <div class="adv-layout">
+            <!-- LISTA DE ADVOGADOS CERTIFICADOS OAM -->
+            <div>
+                <div class="hb-card" style="padding:18px;">
+                    <h2 style="margin:0; border:none; padding:0;">⚖️ Advocacia & Consultoria Jurídica (OAM)</h2>
+                    <p style="margin:6px 0 0; font-size:13px; color:#64748b;">Advogados inscritos na Ordem dos Advogados de Moçambique para direito comercial, laboral, civil, fiscal e contratos.</p>
+                </div>
+
+                <div class="hb-grid-cards" id="grid-advogados">
+                    <p>A carregar advogados verificados...</p>
+                </div>
+            </div>
+
+            <!-- AGENDAMENTO DE CONSULTA JURÍDICA -->
+            <aside class="hb-card" style="position:sticky; top:92px;">
+                <h2>📋 Marcar Consulta Jurídica</h2>
+                <form onsubmit="marcarConsultaJuridica(event)">
+                    <label>Advogado(a) *</label>
+                    <select id="jur-advogado" onchange="atualizarValorConsulta()" required></select>
+
+                    <label>Modalidade de Atendimento *</label>
+                    <select id="jur-tipo">
+                        <option value="online">💻 Consulta Online (Videochamada)</option>
+                        <option value="presencial">🏢 Presencial no Escritório</option>
+                        <option value="parecer_escrito">📄 Parecer Jurídico por Escrito</option>
+                    </select>
+
+                    <label>Data e Hora da Consulta *</label>
+                    <input type="datetime-local" id="jur-data" required>
+
+                    <label>Assunto Jurídico *</label>
+                    <input type="text" id="jur-assunto" placeholder="Ex: Constituição de empresa, contrato comercial..." required>
+
+                    <label>Resumo do Caso *</label>
+                    <textarea id="jur-desc" rows="3" placeholder="Explique brevemente a situação jurídica..." required></textarea>
+
+                    <label>Honorários da Consulta (MT)</label>
+                    <input type="number" id="jur-valor" readonly style="background:#f1f5f9; font-weight:bold;">
+
+                    <label>Método de Pagamento *</label>
+                    <select id="jur-metodo">
+                        <option value="M-Pesa">📱 M-Pesa</option>
+                        <option value="E-Mola">📱 E-Mola</option>
+                        <option value="Millennium BIM">🏦 Millennium BIM</option>
+                        <option value="BCI">🏦 BCI</option>
+                    </select>
+
+                    <label>ID / Referência do Pagamento *</label>
+                    <input type="text" id="jur-ref" placeholder="Ex: MP261230.5542" required>
+
+                    <button type="submit" class="btn-hb btn-quantum" style="width:100%; margin-top:14px;">Confirmar Consulta OAM</button>
+                </form>
+                <div id="msg-juridico" class="msg-box"></div>
+            </aside>
+        </div>
+    </div>
+
+    <div id="hb-footer-placeholder"></div>
+
+    <script src="js/core.js"></script>
+    <script>
+        renderizarLayoutUnificado('advocacia');
+        const BASE_API = (typeof API_URL !== 'undefined') ? API_URL : 'http://localhost:3000/api';
+        const usuario = obterUsuarioSessao() || { cliente_id: 1 };
+        let listaAdvogados = [];
+
+        async function carregarAdvogados() {
+            try {
+                const res = await fetch(`${BASE_API}/advogados`);
+                listaAdvogados = await res.json();
+                const grid = document.getElementById('grid-advogados');
+                const sel = document.getElementById('jur-advogado');
+
+                if (!Array.isArray(listaAdvogados) || listaAdvogados.length === 0) {
+                    grid.innerHTML = '<div class="hb-card" style="grid-column:1/-1;">Nenhum advogado registado no momento.</div>';
+                    return;
+                }
+
+                sel.innerHTML = listaAdvogados.map(a => {
+                    const val = Number(a.valor_consulta || 1500);
+                    return `<option value="${a.advogados_id}" data-valor="${val}">Dr(a). ${a.nome_completo} — OAM ${a.oam_numero} (${val.toLocaleString('pt-MZ')} MT)</option>`;
+                }).join('');
+                atualizarValorConsulta();
+
+                grid.innerHTML = listaAdvogados.map(a => {
+                    const val = Number(a.valor_consulta || 1500);
+                    return `
+                        <div class="hb-item-card">
+                            <div class="hb-item-img" style="height:115px; background:linear-gradient(135deg,#0f172a,#312e81); color:#c7d2fe;">⚖️</div>
+                            <div class="hb-item-body">
+                                <div>
+                                    <span class="hb-tag">✅ OAM Nº ${a.oam_numero} • ${a.provincia_atuacao || 'Nampula'}</span>
+                                    <h3 style="margin:4px 0; font-size:15.5px;">Dr(a). ${a.nome_completo}</h3>
+                                    <p style="font-size:12.5px; color:#475569; margin:4px 0;"><strong>Especialidade:</strong> ${a.especialidade_nome || a.areas_atuacao || 'Direito Geral & Empresarial'}</p>
+                                    <small style="color:#64748b;">Experiência: ${a.anos_experiencia || 5} anos</small>
+                                </div>
+                                <div>
+                                    <div class="hb-price">${val.toLocaleString('pt-MZ', {minimumFractionDigits:2})} MT <small style="font-size:11px; color:#64748b; font-weight:normal;">/ consulta</small></div>
+                                    <button type="button" class="btn-hb btn-primary" style="width:100%;" onclick="selecionarAdvogado(${a.advogados_id})">
+                                        📋 Agendar com este Advogado
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {}
+        }
+
+        function atualizarValorConsulta() {
+            const sel = document.getElementById('jur-advogado');
+            const opt = sel.options[sel.selectedIndex];
+            document.getElementById('jur-valor').value = opt ? opt.getAttribute('data-valor') : 1500;
+        }
+
+        function selecionarAdvogado(id) {
+            document.getElementById('jur-advogado').value = id;
+            atualizarValorConsulta();
+            document.getElementById('jur-data').focus();
+        }
+
+        async function marcarConsultaJuridica(e) {
+            e.preventDefault();
+            const msg = document.getElementById('msg-juridico');
+            try {
+                const res = await fetch(`${BASE_API}/consultas-juridicas`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        advogados_id: document.getElementById('jur-advogado').value,
+                        cliente_id: usuario.cliente_id,
+                        tipo_consulta: document.getElementById('jur-tipo').value,
+                        data_consulta: document.getElementById('jur-data').value,
+                        assunto: document.getElementById('jur-assunto').value,
+                        descricao_caso: document.getElementById('jur-desc').value,
+                        valor_consulta: document.getElementById('jur-valor').value,
+                        metodo_pagamento: document.getElementById('jur-metodo').value,
+                        referencia_pagamento: document.getElementById('jur-ref').value
+                    })
+                });
+                const dados = await res.json();
+                if (!res.ok) throw new Error(dados.erro);
+
+                msg.className = 'msg-box ok';
+                msg.textContent = '✅ ' + dados.mensagem;
+                e.target.reset();
+                atualizarValorConsulta();
+            } catch (err) {
+                msg.className = 'msg-box erro';
+                msg.textContent = '❌ ' + err.message;
+            }
+        }
+
+        carregarAdvogados();
+    </script>
+</body>
+</html>

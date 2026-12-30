@@ -110,7 +110,6 @@ CREATE TABLE IF NOT EXISTS Clientes (
     INDEX idx_data_nascimento (data_nascimento),
     INDEX idx_status_conta (conta_ativa, conta_verificada)
 );
-
 -- -----------------------------------------------------
 -- Tabela `CategoriasLojas`
 -- Categorias das lojas disponíveis na plataforma

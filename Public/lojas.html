@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hofen Business — Lojas Parceiras Verificadas</title>
+    <link rel="stylesheet" href="css/quantum.css">
+    <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+    <div id="hb-header-placeholder"></div>
+
+    <div class="hb-container">
+        <div class="hb-card" style="padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div>
+                    <h2 style="margin:0; border:none; padding:0;">🏪 Lojas Parceiras Hofen Business</h2>
+                    <small style="color:#64748b;">Explore estabelecimentos verificados por categoria e visualize o catálogo de cada loja.</small>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <select id="filtro-cat-lojas" onchange="carregarLojas()" style="min-width:210px;">
+                        <option value="">Todas as Categorias de Lojas</option>
+                    </select>
+                    <a href="vendedor.html" class="btn-hb btn-quantum">+ Abrir Minha Loja</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- DETALHE DA LOJA SELECIONADA E SEUS PRODUTOS -->
+        <section id="sec-loja-detalhe" class="hb-card" style="display:none; border:2px solid #00f0ff;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <div>
+                    <span class="hb-tag" id="det-loja-cat"></span>
+                    <h2 id="det-loja-nome" style="margin:4px 0; border:none; padding:0;"></h2>
+                    <small id="det-loja-info" style="color:#475569;"></small>
+                </div>
+                <button type="button" class="btn-hb" style="background:#e2e8f0; color:#0f172a;" onclick="fecharDetalheLoja()">← Voltar à Lista de Lojas</button>
+            </div>
+            <div class="hb-grid-cards" id="grid-produtos-da-loja"></div>
+        </section>
+
+        <!-- GRELHA DE LOJAS -->
+        <div class="hb-grid-cards" id="grid-todas-lojas">
+            <p>A carregar lojas parceiras...</p>
+        </div>
+    </div>
+
+    <div id="hb-footer-placeholder"></div>
+
+    <script src="js/core.js"></script>
+    <script>
+        renderizarLayoutUnificado('lojas');
+        const BASE_API = (typeof API_URL !== 'undefined') ? API_URL : 'http://localhost:3000/api';
+
+        async function iniciarLojas() {
+            try {
+                const resCat = await fetch(`${BASE_API}/categorias-lojas`);
+                const cats = await resCat.json();
+                const sel = document.getElementById('filtro-cat-lojas');
+                if (Array.isArray(cats)) {
+                    cats.forEach(c => { sel.innerHTML += `<option value="${c.categoria_id}">${c.nome}</option>`; });
+                }
+            } catch (e) {}
+
+            await carregarLojas();
+
+            const params = new URLSearchParams(window.location.search);
+            const lojaId = params.get('loja');
+            if (lojaId) await abrirProdutosDaLoja(lojaId);
+        }
+
+        async function carregarLojas() {
+            const cat = document.getElementById('filtro-cat-lojas').value;
+            const url = cat ? `${BASE_API}/lojas?categoria=${cat}` : `${BASE_API}/lojas`;
+
+            try {
+                const res = await fetch(url);
+                const lojas = await res.json();
+                const grid = document.getElementById('grid-todas-lojas');
+
+                if (!Array.isArray(lojas) || lojas.length === 0) {
+                    grid.innerHTML = '<div class="hb-card" style="grid-column:1/-1;">Nenhuma loja encontrada nesta categoria.</div>';
+                    return;
+                }
+
+                grid.innerHTML = lojas.map(l => `
+                    <div class="hb-item-card">
+                        <div class="hb-item-img" style="height:130px; background:linear-gradient(135deg,#0f172a,#1e1b4b); color:#00f0ff; flex-direction:column; gap:6px;">
+                            <span style="font-size:36px;">🏪</span>
+                            <small style="font-size:11px; color:#cbd5e1;">${l.provincia_nome || 'Nampula'} • ${l.cidade_nome || 'Nampula'}</small>
+                        </div>
+                        <div class="hb-item-body">
+                            <div>
+                                <span class="hb-tag">${l.categoria_nome}</span>
+                                <h3 style="margin:4px 0; font-size:16px;">${l.nome}</h3>
+                                <p style="font-size:12.5px; color:#475569; margin:6px 0;">${l.descricao || 'Loja parceira verificada no ecossistema Hofen Business.'}</p>
+                                <div style="font-size:12px; color:#64748b; margin-top:6px;">
+                                    🚚 Entrega base: <strong>${Number(l.taxa_entrega_base || 50).toLocaleString('pt-MZ')} MT</strong>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-hb btn-primary" style="width:100%; margin-top:12px;" onclick="abrirProdutosDaLoja(${l.loja_id})">
+                                Ver Produtos da Loja →
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {}
+        }
+
+        async function abrirProdutosDaLoja(lojaId) {
+            try {
+                const res = await fetch(`${BASE_API}/lojas/${lojaId}/produtos`);
+                const dados = await res.json();
+                if (!dados.loja) return;
+
+                document.getElementById('det-loja-cat').textContent = dados.loja.categoria_nome;
+                document.getElementById('det-loja-nome').textContent = `🏪 ${dados.loja.nome}`;
+                document.getElementById('det-loja-info').textContent = `${dados.loja.cidade_nome || 'Nampula'} • Tel: ${dados.loja.telefone || 'N/D'} • Entrega base: ${Number(dados.loja.taxa_entrega_base || 50).toLocaleString('pt-MZ')} MT`;
+
+                const gridP = document.getElementById('grid-produtos-da-loja');
+                if (!dados.produtos || dados.produtos.length === 0) {
+                    gridP.innerHTML = '<p style="color:#64748b;">Esta loja ainda não publicou produtos disponíveis.</p>';
+                } else {
+                    gridP.innerHTML = dados.produtos.map(p => `
+                        <div class="hb-item-card">
+                            ${p.imagem_principal ? `<img src="${p.imagem_principal}" alt="${p.nome}" class="hb-item-img">` : `<div class="hb-item-img">📦</div>`}
+                            <div class="hb-item-body">
+                                <div>
+                                    <strong>${p.nome}</strong>
+                                    <p style="font-size:12px; color:#64748b; margin:4px 0;">Stock: ${p.estoque} un.</p>
+                                </div>
+                                <div>
+                                    <div class="hb-price">${Number(p.preco).toLocaleString('pt-MZ', {minimumFractionDigits:2})} MT</div>
+                                    <button type="button" class="btn-hb btn-quantum" style="width:100%;" onclick='adicionarDoCatalogoLoja(${JSON.stringify({produto_id: p.produto_id, loja_id: p.loja_id, nome: p.nome, preco: p.preco, taxa_entrega_base: p.taxa_entrega_base})})'>
+                                        🛒 Adicionar ao Carrinho
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                const sec = document.getElementById('sec-loja-detalhe');
+                sec.style.display = 'block';
+                sec.scrollIntoView({ behavior: 'smooth' });
+            } catch (e) {}
+        }
+
+        function fecharDetalheLoja() {
+            document.getElementById('sec-loja-detalhe').style.display = 'none';
+            window.history.replaceState({}, '', 'lojas.html');
+        }
+
+        function adicionarDoCatalogoLoja(item) {
+            const cart = obterCarrinho();
+            const idx = cart.findIndex(x => x.produto_id === item.produto_id);
+            if (idx >= 0) cart[idx].quantidade += 1;
+            else cart.push({ ...item, quantidade: 1 });
+            salvarCarrinho(cart);
+            alert(`✅ "${item.nome}" adicionado ao carrinho!`);
+        }
+
+        iniciarLojas();
+    </script>
+</body>
+</html>
